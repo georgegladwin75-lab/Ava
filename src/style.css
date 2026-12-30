@@ -1,0 +1,478 @@
+/* =========================================================
+   AVA: content styling for the phone shell.
+   The screen frame, header, feed, ring, composer and sheets are
+   built by hud.css; only the pieces rendered inside it live here.
+   ========================================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button, input {
+  font: inherit;
+}
+
+.chat-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.clear-chat {
+  padding: 8px 14px;
+  border: 1px solid rgba(120, 160, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(120, 140, 255, 0.12);
+  color: #91caff;
+  font-size: 13px;
+  cursor: pointer;
+}
+.clear-chat:active {
+  background: rgba(120, 140, 255, 0.25);
+}
+
+/* Panel frames live in hud.css; only content styling belongs here. */
+.activity-item {
+  font-size: 13px;
+}
+
+.activity-item small {
+  display: block;
+  margin-top: 5px;
+  color: #8490ad;
+}
+
+.activity-button {
+  margin-top: 12px;
+  padding: 9px 14px;
+  border: 1px solid rgba(120, 160, 255, 0.35);
+  border-radius: 10px;
+  color: #91caff;
+  background: rgba(120, 140, 255, 0.12);
+  cursor: pointer;
+}
+/* Panels are bottom/full-screen sheets built by hud.css. */
+.activity-panel[hidden],
+.permission-panel[hidden] {
+  display: none;
+}
+
+.attachment-menu {
+  padding: 10px;
+  border: 1px solid #ffffff20;
+  border-radius: 14px;
+  background: #111a30;
+  box-shadow: 0 12px 35px #0008;
+}
+
+.attachment-menu button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+/* AVA memory panel */
+.activity-item span {
+  overflow-wrap: anywhere;
+}
+
+.activity-item button {
+  margin-top: 8px;
+}
+
+/* AVA compact image attachment preview */
+.image-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-height: 110px;
+  padding: 8px 12px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.image-preview img {
+  display: block;
+  max-width: 130px;
+  max-height: 90px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+/* AVA styled image remove button */
+.image-preview button {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border: 1px solid rgba(130, 170, 255, 0.5);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #55c9ff, #8970ff);
+  color: #ffffff;
+  font-size: 27px;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 0 16px rgba(105, 130, 255, 0.35);
+}
+
+/* AVA responsive mathematical equations */
+.rx-md {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rx-md .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: left;
+  padding: 8px 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rx-md .katex-display > .katex {
+  white-space: nowrap;
+  max-width: none;
+}
+
+/* AVA futuristic device permissions */
+.permission-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.permission-item {
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 16px;
+  border: 1px solid rgba(110, 160, 255, 0.22);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #14213c, #10172d);
+  box-shadow: 0 4px 18px rgba(70, 120, 255, 0.08);
+}
+
+.permission-item > span:first-child {
+  color: #e1eaff;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.permission-item > span:nth-child(2) {
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.permission-item button {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid rgba(130, 190, 255, 0.5);
+  border-radius: 12px;
+  background: linear-gradient(120deg, #55cfff, #8874ff);
+  color: #071329;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(100, 140, 255, 0.18);
+}
+
+.permission-item button:active {
+  transform: scale(0.97);
+}
+
+.status-granted {
+  color: #53e6a2;
+}
+
+.status-other {
+  color: #ffbd69;
+}
+
+@media (max-width: 360px) {
+  .permission-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* AVA panel close buttons */
+.panel-close {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(105, 130, 255, 0.3);
+}
+
+.panel-close:active {
+  transform: scale(0.94);
+}
+
+/* AVA Online / Offline AI settings */
+.settings-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.settings-heading h2 {
+  margin: 0 0 5px;
+  font-size: 19px;
+}
+.settings-heading p {
+  margin: 0;
+  color: #aab6d0;
+  font-size: 12px;
+}
+.settings-mode {
+  display: grid;
+  gap: 9px;
+}
+.mode-option {
+  display: grid;
+  gap: 5px;
+  padding: 13px;
+  border: 1px solid #ffffff20;
+  border-radius: 11px;
+  background: #ffffff08;
+  color: #f4f6ff;
+  text-align: left;
+  cursor: pointer;
+}
+.mode-option span {
+  color: #aab6d0;
+  font-size: 12px;
+}
+.mode-option.mode-active {
+  border-color: #42d9ff;
+  background: #1b9cbb20;
+}
+/* ---------- agent extras: result cards, files, drafts, camera ---------- */
+.agent-extras { display: grid; gap: 10px; margin-top: 10px; }
+/* Result cards, drafts and the camera view are styled by hud.css. */
+.settings-token { display: grid; gap: 6px; margin: 12px 0; }
+.nova-claim-review { max-height: 55vh; overflow-y: auto; }
+.nova-claim-review .activity-item p { overflow-wrap: anywhere; }
+.nova-claim-review a { color: #91caff; overflow-wrap: anywhere; }
+.nova-claim-review label {
+  display: block; margin: 8px 0 4px; color: #aab8d5; font-size: 12px;
+}
+.nova-claim-review select, .nova-claim-review textarea {
+  display: block; box-sizing: border-box; width: 100%; margin: 4px 0 10px;
+  padding: 9px; border: 1px solid rgba(120, 160, 255, 0.3);
+  border-radius: 8px; color: #e8f1ff; background: #101b2b; font: inherit;
+}
+.nova-claim-review button { margin: 6px 6px 6px 0; }
+
+
+/* Permission center: clear purpose, state and user control. */
+.permission-intro {
+  margin: -6px 0 16px;
+  color: #9aa9c8;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.permission-item {
+  min-height: 176px;
+  gap: 10px;
+  padding: 15px;
+  border-color: rgba(137, 164, 220, 0.2);
+  background: linear-gradient(155deg, rgba(23, 36, 63, 0.96), rgba(12, 21, 40, 0.98));
+}
+.permission-item.is-granted {
+  border-color: rgba(83, 230, 162, 0.32);
+  background: linear-gradient(155deg, rgba(18, 54, 55, 0.62), rgba(12, 26, 43, 0.98));
+}
+.permission-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.permission-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border: 1px solid rgba(130, 170, 255, 0.2);
+  border-radius: 11px;
+  background: rgba(110, 145, 255, 0.12);
+  font-size: 17px;
+}
+.permission-name {
+  color: #e8efff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.permission-description {
+  min-height: 38px;
+  margin: 0;
+  color: #91a0bf;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.permission-item > .status-granted,
+.permission-item > .status-other {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.permission-item > .status-granted::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #53e6a2;
+  box-shadow: 0 0 9px rgba(83, 230, 162, .55);
+}
+.permission-item > .status-other::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffbd69;
+}
+.permission-item button {
+  min-height: 36px;
+  margin-top: auto;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+@media (max-width: 360px) {
+  .permission-item { min-height: 160px; padding: 12px; }
+  .permission-description { font-size: 11px; }
+}
+
+
+/* Accessible processing skeletons; reserve space to avoid content jumps. */
+.nova-loading-state {
+  display: grid;
+  gap: 10px;
+  min-height: 104px;
+  align-content: start;
+}
+.nova-loading-state p { margin: 0 0 2px; }
+.nova-skeleton {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(110,160,205,.10), rgba(110,160,205,.28), rgba(110,160,205,.10));
+  background-size: 200% 100%;
+  animation: nova-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.nova-skeleton-wide { width: 92%; }
+.nova-skeleton-medium { width: 70%; }
+.nova-skeleton-short { width: 44%; }
+@keyframes nova-skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+.rx-msg { animation: nova-message-enter 180ms ease-out both; }
+@keyframes nova-message-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.image-preview img {
+  width: 130px;
+  height: 90px;
+  aspect-ratio: 13 / 9;
+}
+@media (max-width: 380px) {
+  .permission-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nova-skeleton, .rx-msg { animation: none; }
+}
+
+
+/* Local-first Spaces: planners, checklists and lightweight trackers. */
+.nova-spaces-shell {
+  position: fixed; z-index: 1200; inset: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  max-width: 760px; margin: auto; padding: 18px; overflow: auto; border: 1px solid rgba(130,170,255,.25);
+  border-radius: 22px; color: #edf3ff; background: linear-gradient(155deg,#111d32,#08111f 78%);
+  box-shadow: 0 24px 90px #000b; display: flex; flex-direction: column; gap: 14px;
+}
+.nova-spaces-header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.nova-spaces-header h2 { margin:4px 0; font-size:24px; }
+.nova-spaces-header p,.nova-space-detail>p { margin:0; color:#9eacc8; font-size:13px; line-height:1.5; }
+.nova-spaces-eyebrow { color:#76d9ff; font-size:10px; letter-spacing:.16em; font-weight:800; }
+.nova-spaces-summary { display:flex; justify-content:space-between; gap:8px; padding:12px; border:1px solid #ffffff18; border-radius:12px; background:#ffffff08; font-size:12px; color:#b8c7e3; }
+.nova-spaces-notice { margin:0; color:#7de4b0; font-size:12px; }
+.nova-space-create,.nova-space-detail { display:grid; gap:11px; padding:14px; border:1px solid #ffffff1c; border-radius:15px; background:#ffffff08; }
+.nova-space-create h3,.nova-space-section-title { margin:0; font-size:15px; }
+.nova-space-create-row,.nova-space-add { display:flex; gap:8px; }
+.nova-spaces-shell input:not([type=checkbox]),.nova-spaces-shell textarea { box-sizing:border-box; min-width:0; width:100%; padding:10px 11px; color:#eef4ff; background:#0a1526; border:1px solid #ffffff26; border-radius:9px; font:inherit; font-size:13px; }
+.nova-spaces-shell button { color:#eaf3ff; cursor:pointer; }
+.nova-space-create-row button,.nova-space-add button { border:0; border-radius:9px; padding:0 14px; background:#2563a6; font-weight:700; }
+.nova-space-create-row button:disabled,.nova-space-add button:disabled { opacity:.45; }
+.nova-space-templates { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.nova-space-templates>button { display:grid; gap:7px; min-width:0; text-align:left; padding:12px; border:1px solid #ffffff20; border-radius:12px; background:linear-gradient(145deg,#1b2c47,#111d31); }
+.nova-space-templates strong { font-size:13px; }
+.nova-space-templates span,.nova-space-list small { color:#9eacc8; font-size:11px; line-height:1.45; }
+.nova-space-templates small { color:#7bd7ff; font-size:10px; font-weight:700; }
+.nova-space-list { display:grid; gap:7px; }
+.nova-space-list>button { display:flex; justify-content:space-between; align-items:center; padding:12px; border:1px solid #ffffff1c; border-radius:11px; background:#ffffff08; text-align:left; }
+.nova-space-list>button>span:first-child { display:grid; gap:4px; }
+.nova-space-empty,.nova-spaces-footnote { margin:0; color:#8e9db9; font-size:11px; line-height:1.5; }
+.nova-space-detail label { display:grid; gap:5px; color:#aebbd4; font-size:11px; }
+.nova-space-back,.nova-space-delete { justify-self:start; border:1px solid #ffffff24; border-radius:8px; padding:7px 10px; background:#ffffff0a; font-size:12px; }
+.nova-space-progress { display:grid; gap:7px; color:#9eacc8; font-size:11px; }
+.nova-space-progress>div { height:7px; overflow:hidden; border-radius:99px; background:#ffffff18; }
+.nova-space-progress i { display:block; height:100%; border-radius:99px; background:#59c9a0; }
+.nova-space-items { display:grid; gap:7px; }
+.nova-space-item { display:flex!important; grid-template-columns:auto 1fr auto; align-items:center; gap:9px!important; padding:9px; border:1px solid #ffffff16; border-radius:9px; background:#ffffff06; }
+.nova-space-item input { width:17px; height:17px; accent-color:#54d2a2; }
+.nova-space-item span { flex:1; font-size:12px; color:#e6edfa; }
+.nova-space-item span.done { color:#8492aa; text-decoration:line-through; }
+.nova-space-item button { border:0; background:transparent; color:#aab7ce; font-size:18px; }
+.nova-space-delete { color:#ffb3b3!important; }
+.nova-spaces-footnote { padding-top:4px; border-top:1px solid #ffffff14; }
+@media(max-width:420px) { .nova-spaces-shell { padding:14px; border-radius:17px; } .nova-space-templates { grid-template-columns:1fr; } }
+
+
+/* Local-only budget ledger inside Budget Spaces. */
+.nova-budget-ledger { display:grid; gap:10px; padding:12px; border:1px solid #ffffff1c; border-radius:12px; background:#071323; }
+.nova-budget-ledger h4,.nova-budget-ledger p { margin:0; }
+.nova-budget-ledger h4 { font-size:13px; }
+.nova-budget-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.nova-budget-totals span { display:grid; gap:5px; min-width:0; padding:8px; border-radius:8px; background:#ffffff0a; color:#9eacc8; font-size:10px; }
+.nova-budget-totals strong { overflow-wrap:anywhere; color:#eaf3ff; font-size:11px; }
+.nova-budget-form { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.nova-budget-form select { min-width:0; padding:9px; border:1px solid #ffffff26; border-radius:9px; color:#eef4ff; background:#0a1526; }
+.nova-budget-form button { min-height:36px; border:0; border-radius:9px; background:#2563a6; font-weight:700; }
+.nova-budget-form button:disabled { opacity:.45; }
+.nova-budget-entries { display:grid; gap:6px; max-height:220px; overflow:auto; }
+.nova-budget-entries>div { display:flex; align-items:center; gap:8px; padding:8px; border-radius:8px; background:#ffffff08; font-size:11px; }
+.nova-budget-entries>div>span { display:grid; flex:1; min-width:0; gap:3px; }
+.nova-budget-entries small { color:#9eacc8; }
+.nova-budget-entries>div>strong { overflow-wrap:anywhere; }
+.nova-budget-entries button { border:0; background:transparent; font-size:18px; }
+.nova-budget-ledger>p { color:#9eacc8; font-size:10px; line-height:1.4; }
+@media(max-width:360px) { .nova-budget-totals { grid-template-columns:1fr; } }

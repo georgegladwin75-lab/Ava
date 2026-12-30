@@ -1,0 +1,56 @@
+node_modules/
+# Recovered APK web bundle is intentionally versioned for reproducible AVA builds.
+.env
+.env.*
+!.env.example
+*.backup.js
+*.corrupted-backup
+*.tsbuildinfo
+.DS_Store
+*-backup.js
+*.backup*
+
+# NOVA development backups and audio tests
+server.js.*
+nova-malayalam-*.mp3
+
+# Android build outputs
+android/.gradle/
+android/**/build/
+android/local.properties
+
+# Staged by tools/build-llama-android.sh and the APK build; never commit them
+/NOVA-debug.apk
+/NOVA-release.apk
+
+# Release downloads and generated screenshots kept local only
+/NOVA-source.zip
+/artifacts/
+android/app/src/main/jniLibs/
+android/app/src/main/cpp/include/
+android/app/src/main/assets/licenses/
+
+# Local configuration backups
+capacitor.config.ts.bak
+server/node_modules
+server/files
+server/data
+data
+nova-backend.log
+server-audit.json
+backups
+
+# Private credentials and signing files
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.p8
+*.mobileprovision
+service-account*.json
+credentials*.json
+.npmrc
+*.before-local-mode
+*.smart-backup
+public/nova-safety-backups/

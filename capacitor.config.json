@@ -1,0 +1,10 @@
+{
+  "appId": "com.ava.assistant",
+  "appName": "AVA",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

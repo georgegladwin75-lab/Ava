@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AVA</string>
+    <string name="title_activity_main">AVA</string>
+    <string name="package_name">com.ava.assistant</string>
+    <string name="custom_url_scheme">com.ava.assistant</string>
+    <string name="nova_accessibility_description">Allows AVA to inspect visible app controls only when you request an action. AVA does not collect screen content in the background.</string>
+</resources>

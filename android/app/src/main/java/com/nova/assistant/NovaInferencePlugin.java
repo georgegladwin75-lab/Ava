@@ -1,0 +1,341 @@
+package com.nova.assistant;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
+import android.os.StatFs;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** On-device text inference. Model weights remain in private app storage, not in the APK. */
+@CapacitorPlugin(name = "NovaInference")
+public class NovaInferencePlugin extends Plugin {
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+
+    private static String sha256(File file) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        byte[] buffer = new byte[1024 * 1024];
+        try (FileInputStream input = new FileInputStream(file)) {
+            int count;
+            while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
+        }
+        StringBuilder hash = new StringBuilder();
+        for (byte value : digest.digest()) hash.append(String.format(Locale.US, "%02x", value & 0xff));
+        return hash.toString();
+    }
+
+    @PluginMethod
+    public void status(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("available", NativeLlamaRuntime.isAvailable());
+        result.put("version", NativeLlamaRuntime.version());
+        result.put("loaded", !NativeLlamaRuntime.loadedPath().isEmpty());
+        result.put("modelPath", NativeLlamaRuntime.loadedPath());
+        result.put("visionAvailable", NativeLlamaRuntime.visionAvailable());
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void downloadQwenModel(PluginCall call) {
+        worker.execute(() -> {
+            final String fileName = "Qwen3.5-9B-Q4_K_M.gguf";
+            final long expectedBytes = 5680522464L;
+            final String expectedSha256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8";
+            final String modelUrl = "https://huggingface.co/jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF/resolve/main/" + fileName;
+            File directory = new File(getContext().getFilesDir(), "models");
+            File target = new File(directory, fileName);
+            File temporary = new File(directory, fileName + ".part");
+            HttpURLConnection connection = null;
+            try {
+                if (target.isFile() && target.length() == expectedBytes && expectedSha256.equals(sha256(target))) {
+                    JSObject existing = new JSObject();
+                    existing.put("path", target.getAbsolutePath());
+                    existing.put("sizeBytes", target.length());
+                    existing.put("sha256Verified", true);
+                    existing.put("alreadyDownloaded", true);
+                    call.resolve(existing);
+                    return;
+                }
+                if (target.exists() && !target.delete()) {
+                    throw new IllegalStateException("The previous model file failed verification and could not be removed.");
+                }
+                if (!directory.exists() && !directory.mkdirs()) throw new IllegalStateException("Could not create NOVA model storage.");
+                long offset = temporary.isFile() ? temporary.length() : 0L;
+                if (offset > expectedBytes) { if (!temporary.delete()) throw new IllegalStateException("Could not reset oversized partial model."); offset = 0L; }
+                StatFs storage = new StatFs(getContext().getFilesDir().getAbsolutePath());
+                long available = storage.getAvailableBytes();
+                long requiredSpace = (expectedBytes - offset) + (256L * 1024L * 1024L);
+                if (available < requiredSpace) {
+                    call.reject("Not enough free phone storage to continue. Remaining download plus 256 MB temporary space is required.");
+                    return;
+                }
+                URL url = new URL(modelUrl);
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setInstanceFollowRedirects(true);
+                connection.setConnectTimeout(30000);
+                connection.setReadTimeout(300000);
+                connection.setRequestProperty("User-Agent", "NOVA-Android/1.0");
+                if (offset > 0) connection.setRequestProperty("Range", "bytes=" + offset + "-");
+                connection.connect();
+                int response = connection.getResponseCode();
+                if (response != HttpURLConnection.HTTP_OK && response != HttpURLConnection.HTTP_PARTIAL) throw new IllegalStateException("Model download failed with HTTP " + response);
+                if (offset > 0 && response == HttpURLConnection.HTTP_OK) offset = 0L; // Host ignored Range: restart safely.
+                if (response == HttpURLConnection.HTTP_PARTIAL) {
+                    String contentRange = connection.getHeaderField("Content-Range");
+                    java.util.regex.Matcher range = java.util.regex.Pattern.compile("^bytes (\\d+)-(\\d+)/(\\d+)$", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(contentRange == null ? "" : contentRange.trim());
+                    if (!range.matches()) throw new IllegalStateException("The model host returned a missing or invalid Content-Range header.");
+                    long rangeStart = Long.parseLong(range.group(1));
+                    long rangeEnd = Long.parseLong(range.group(2));
+                    long rangeTotal = Long.parseLong(range.group(3));
+                    if (rangeStart != offset || rangeEnd < rangeStart || rangeEnd >= rangeTotal || rangeTotal != expectedBytes) {
+                        throw new IllegalStateException("The model host returned a mismatched byte range; the partial download was preserved.");
+                    }
+                }
+                long contentLength = connection.getContentLengthLong();
+                long expectedRemaining = expectedBytes - offset;
+                if (contentLength > 0 && contentLength != expectedRemaining) throw new IllegalStateException("The model host returned an unexpected download segment size.");
+                long total = offset;
+                byte[] buffer = new byte[1024 * 1024];
+                try (FileOutputStream output = new FileOutputStream(temporary, offset > 0); java.io.InputStream input = connection.getInputStream()) {
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        total += count;
+                        if (total > expectedBytes) throw new IllegalStateException("Model download exceeded the expected size.");
+                        output.write(buffer, 0, count);
+                        if (total % (16L * 1024L * 1024L) < buffer.length) {
+                            JSObject progress = new JSObject(); progress.put("downloadedBytes", total); progress.put("totalBytes", expectedBytes); notifyListeners("modelDownloadProgress", progress);
+                        }
+                    }
+                    output.getFD().sync();
+                }
+                if (total != expectedBytes) throw new IllegalStateException("Download paused at " + total + " of " + expectedBytes + " bytes. Press resume to continue; downloaded data has been kept.");
+                if (!expectedSha256.equals(sha256(temporary))) {
+                    if (!temporary.delete()) throw new IllegalStateException("Downloaded model failed SHA-256 verification and its partial file could not be cleared.");
+                    throw new IllegalStateException("Downloaded model failed its SHA-256 integrity check. Please download it again.");
+                }
+                if (target.exists() && !target.delete()) throw new IllegalStateException("Could not replace the previous model file.");
+                if (!temporary.renameTo(target)) throw new IllegalStateException("Could not finalize the downloaded model.");
+                JSObject result = new JSObject();
+                result.put("path", target.getAbsolutePath());
+                result.put("sizeBytes", target.length());
+                result.put("sha256Verified", true);
+                result.put("alreadyDownloaded", false);
+                call.resolve(result);
+            } catch (Throwable error) {
+                // Preserve incomplete data so a later attempt can resume with HTTP Range.
+                call.reject("Qwen model download paused or failed: " + error.getMessage());
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        });
+    }
+
+    @PluginMethod
+    public void getQwenVisionModel(PluginCall call) {
+        File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
+        JSObject result = new JSObject();
+        result.put("exists", projector.isFile() && projector.length() > 500L * 1024L * 1024L);
+        result.put("path", projector.isFile() ? projector.getAbsolutePath() : "");
+        result.put("sizeBytes", projector.isFile() ? projector.length() : 0L);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void downloadQwenVisionProjector(PluginCall call) {
+        worker.execute(() -> {
+            File directory = new File(getContext().getFilesDir(), "models");
+            File target = new File(directory, "mmproj-F16.gguf");
+            File temporary = new File(directory, "mmproj-F16.gguf.part");
+            HttpURLConnection connection = null;
+            try {
+                if (!directory.exists() && !directory.mkdirs()) throw new IllegalStateException("Could not create model storage.");
+                if (target.isFile() && target.length() == 918166080L && "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f".equals(sha256(target))) {
+                    JSObject existing = new JSObject(); existing.put("path", target.getAbsolutePath()); existing.put("sizeBytes", target.length()); existing.put("alreadyDownloaded", true); call.resolve(existing); return;
+                }
+                URL url = new URL("https://huggingface.co/jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF/resolve/main/mmproj-F16.gguf");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setInstanceFollowRedirects(true); connection.setConnectTimeout(30000); connection.setReadTimeout(120000);
+                connection.setRequestProperty("User-Agent", "NOVA-Android/1.0"); connection.connect();
+                if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) throw new IllegalStateException("Vision projector download HTTP " + connection.getResponseCode());
+                StatFs storage = new StatFs(getContext().getFilesDir().getAbsolutePath());
+                if (storage.getAvailableBytes() < 1024L * 1024L * 1024L) throw new IllegalStateException("At least 1 GB of free storage is required for the vision projector.");
+                long total = 0; MessageDigest digest = MessageDigest.getInstance("SHA-256"); byte[] buffer = new byte[1024 * 1024];
+                try (FileOutputStream output = new FileOutputStream(temporary); java.io.InputStream input = connection.getInputStream()) {
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        total += count;
+                        if (total > 1200L * 1024L * 1024L) throw new IllegalStateException("Unexpectedly large vision projector file.");
+                        output.write(buffer, 0, count); digest.update(buffer, 0, count);
+                        JSObject progress = new JSObject(); progress.put("downloadedBytes", total); progress.put("totalBytes", connection.getContentLengthLong()); notifyListeners("visionDownloadProgress", progress);
+                    }
+                    output.getFD().sync();
+                }
+                StringBuilder actualHash = new StringBuilder(); for (byte value : digest.digest()) actualHash.append(String.format(Locale.US, "%02x", value & 0xff));
+                if (total != 918166080L || !"f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f".equals(actualHash.toString())) throw new IllegalStateException("Vision projector failed its size or SHA-256 integrity check.");
+                if (target.exists() && !target.delete()) throw new IllegalStateException("Could not replace old vision projector.");
+                if (!temporary.renameTo(target)) throw new IllegalStateException("Could not finalize vision projector.");
+                JSObject result = new JSObject(); result.put("path", target.getAbsolutePath()); result.put("sizeBytes", total); result.put("sha256Verified", true); result.put("alreadyDownloaded", false); call.resolve(result);
+            } catch (Throwable error) { temporary.delete(); call.reject("Vision projector download failed: " + error.getMessage()); }
+            finally { if (connection != null) connection.disconnect(); }
+        });
+    }
+
+    @PluginMethod
+    public void deleteQwenVisionProjector(PluginCall call) {
+        worker.execute(() -> {
+            NativeLlamaRuntime.unloadModel();
+            File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
+            if (projector.exists() && !projector.delete()) { call.reject("Could not delete the vision projector."); return; }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void getQwenModel(PluginCall call) {
+        File model = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-9B-Q4_K_M.gguf");
+        boolean isFile = model.isFile();
+        long actualBytes = isFile ? model.length() : 0L;
+        boolean readable = isFile && model.canRead();
+        boolean complete = readable && actualBytes == 5680522464L;
+        JSObject result = new JSObject();
+        result.put("exists", complete);
+        result.put("filePresent", isFile);
+        result.put("readable", readable);
+        result.put("path", isFile ? model.getAbsolutePath() : "");
+        result.put("sizeBytes", actualBytes);
+        result.put("expectedSizeBytes", 5680522464L);
+        result.put("status", !isFile ? "missing" : !readable ? "unreadable" : actualBytes != 5680522464L ? "incomplete_or_unexpected_size" : "ready");
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void deleteQwenModel(PluginCall call) {
+        worker.execute(() -> {
+            NativeLlamaRuntime.unloadModel();
+            File model = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-9B-Q4_K_M.gguf");
+            if (model.exists() && !model.delete()) {
+                call.reject("Could not delete the local Qwen model.");
+                return;
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void loadModel(PluginCall call) {
+        String path = call.getString("path", "");
+        int contextSize = call.getInt("contextSize", 4096);
+        int threads = call.getInt("threads", 4);
+        if (path == null || path.trim().isEmpty()) {
+            call.reject("Choose a downloaded GGUF model file first.");
+            return;
+        }
+        File model = new File(path);
+        File installedModel = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-9B-Q4_K_M.gguf");
+        // A stale WebView path must not make an installed model appear missing.
+        if ((!model.isFile() || !model.canRead()) && installedModel.isFile() && installedModel.canRead()) {
+            model = installedModel;
+        }
+        if (!model.isFile() || !model.canRead()) {
+            call.reject("Qwen model file is missing or unreadable. Check the model status and download it again if necessary.");
+            return;
+        }
+        if (model.length() != 5680522464L) {
+            call.reject("Qwen model file is incomplete or has an unexpected size (" + model.length() + " of 5680522464 bytes). The file was kept so the download can be resumed or repaired.");
+            return;
+        }
+        // Capture the validated selection before entering the worker lambda.
+        // The local variable above may be reassigned when recovering the installed-model path.
+        final File selectedModel = model;
+        worker.execute(() -> {
+            try {
+                File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
+                boolean loaded = NativeLlamaRuntime.loadModel(selectedModel.getAbsolutePath(), projector.isFile() ? projector.getAbsolutePath() : null, contextSize, threads);
+                if (!loaded) {
+                    call.reject("The Qwen file is present and has the expected size, but llama.cpp could not load it. Close other apps and retry. If it still fails, the phone may not have enough available memory for this 9B model.");
+                    return;
+                }
+                JSObject result = new JSObject();
+                result.put("loaded", true);
+                result.put("modelPath", selectedModel.getAbsolutePath());
+                result.put("contextSize", Math.max(1024, Math.min(contextSize, 8192)));
+                result.put("runtime", "llama.cpp");
+                result.put("visionAvailable", projector.isFile());
+                call.resolve(result);
+            } catch (Throwable error) {
+                call.reject("Local model loading failed: " + error.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
+    public void generateImage(PluginCall call) {
+        String prompt = call.getString("prompt", "Describe this image.");
+        String base64 = call.getString("imageBase64", "");
+        int maxTokens = call.getInt("maxTokens", 256);
+        if (base64 == null || base64.isEmpty() || base64.length() > 28 * 1024 * 1024) { call.reject("Image data is missing or exceeds the 20 MB limit."); return; }
+        worker.execute(() -> {
+            try {
+                byte[] image = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                if (image.length == 0 || image.length > 20 * 1024 * 1024) { call.reject("Image must be no larger than 20 MB."); return; }
+                String text = NativeLlamaRuntime.generateImage(prompt, image, maxTokens);
+                if (text == null || text.isEmpty()) { call.reject("The local vision model returned no text."); return; }
+                JSObject result = new JSObject(); result.put("text", text); result.put("modelPath", NativeLlamaRuntime.loadedPath()); result.put("vision", true); call.resolve(result);
+            } catch (Throwable error) { call.reject("Local image understanding failed: " + error.getMessage()); }
+        });
+    }
+
+    @PluginMethod
+    public void generate(PluginCall call) {
+        String prompt = call.getString("prompt", "");
+        int maxTokens = call.getInt("maxTokens", 256);
+        if (prompt == null || prompt.trim().isEmpty() || prompt.length() > 100000) {
+            call.reject("Prompt must contain 1–100000 characters.");
+            return;
+        }
+        worker.execute(() -> {
+            try {
+                if (NativeLlamaRuntime.loadedPath().isEmpty()) {
+                    call.reject("Load a local GGUF model before generating a response.");
+                    return;
+                }
+                String text = NativeLlamaRuntime.generate(prompt, maxTokens);
+                if (text == null || text.isEmpty()) {
+                    call.reject("The local model returned no text. Check the prompt and model context.");
+                    return;
+                }
+                JSObject result = new JSObject();
+                result.put("text", text);
+                result.put("modelPath", NativeLlamaRuntime.loadedPath());
+                call.resolve(result);
+            } catch (Throwable error) {
+                call.reject("Local inference failed: " + error.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
+    public void unloadModel(PluginCall call) {
+        worker.execute(() -> {
+            NativeLlamaRuntime.unloadModel();
+            call.resolve();
+        });
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        worker.shutdownNow();
+        NativeLlamaRuntime.unloadModel();
+        super.handleOnDestroy();
+    }
+}

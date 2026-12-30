@@ -1,0 +1,57 @@
+name: AVA Android ARM64 Debug
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ava-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build AVA ARM64 APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+      - name: Install Android native build tools
+        run: sdkmanager "platform-tools" "ndk;28.2.13676358" "cmake;3.31.6"
+      - name: Install project dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify recovered web bundle
+        run: |
+          test -s dist/index.html
+          grep -q "AVA" dist/index.html
+          test -d android/app/src/main/java/com/nova/assistant
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Build ARM64 APK
+        working-directory: android
+        run: ./gradlew --no-daemon --max-workers=2 assembleDebug
+      - name: Verify APK
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ava-arm64-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
