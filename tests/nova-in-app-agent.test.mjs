@@ -681,33 +681,74 @@ function deps(reply) {
   assert.ok(task.progress.some((p) => /Searching the web/.test(p.message)))
 }
 
-// Search without a Tavily key says so instead of failing the whole answer.
+// Free web search works without a Tavily key and records returned source links.
 {
+  const requested = []
   const started = await localRoute(
     '/api/agent',
     { messages: [{ role: 'user', content: 'latest news' }] },
     {
       fetchImpl: async (url, init) => {
-        if (String(url).includes('tavily')) return new Response('{}', { status: 200 })
-        const body = JSON.parse(init.body)
-        if (!body.messages.some((m) => m.role === 'tool')) {
-          return sseResponse([
-            `data: ${JSON.stringify({
-              choices: [{ delta: { tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: 'web_search', arguments: '{"query":"news"}' } }] } }],
-            })}\n\n`,
-            'data: [DONE]\n\n',
-          ])
+        requested.push({ url: String(url), init })
+        if (String(url).includes('11434')) {
+          const body = JSON.parse(init.body)
+          if (!body.messages.some((m) => m.role === 'tool')) {
+            return sseResponse([
+              `data: ${JSON.stringify({
+                choices: [{ delta: { tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: 'web_search', arguments: '{"query":"news"}' } }] } }],
+              })}\n\n`,
+              'data: [DONE]\n\n',
+            ])
+          }
+          const tool = body.messages.find((m) => m.role === 'tool')
+          return sseResponse([event(tool.content.includes('Free web search results') ? 'Search completed.' : 'Search failed.'), 'data: [DONE]\n\n'])
         }
-        const tool = body.messages.find((m) => m.role === 'tool')
-        return sseResponse([event(/Tavily key/.test(tool.content) ? 'Search needs a key.' : 'WRONG'), 'data: [DONE]\n\n'])
+        assert.equal(String(url), 'https://s.jina.ai/news')
+        return new Response('# News\\n\\n[Example report](https://example.com/news)\\nA current report.', { status: 200 })
       },
       keys: { tavily: '' },
       now: () => 1000,
     }
   )
-
   const task = await waitFor(started.json.taskId, 'completed')
-  assert.equal(task.result.reply, 'Search needs a key.')
+  assert.equal(requested.filter((x) => x.url.includes('s.jina.ai')).length, 1)
+  assert.deepEqual(task.result.sources, [{ title: 'Example report', url: 'https://example.com/news', kind: 'search' }])
+  assert.equal(task.result.reply, 'Search completed.')
+}
+
+// Free page reading works without a Tavily key and rejects local/private targets.
+{
+  const requested = []
+  const started = await localRoute(
+    '/api/agent',
+    { messages: [{ role: 'user', content: 'open https://example.com/news' }] },
+    {
+      fetchImpl: async (url, init) => {
+        requested.push(String(url))
+        if (String(url).includes('11434')) {
+          const body = JSON.parse(init.body)
+          if (!body.messages.some((m) => m.role === 'tool')) {
+            return sseResponse([
+              `data: ${JSON.stringify({
+                choices: [{ delta: { tool_calls: [{ index: 0, id: 'c2', type: 'function', function: { name: 'fetch_url', arguments: '{"url":"https://example.com/news"}' } }] } }],
+              })}\n\n`,
+              'data: [DONE]\n\n',
+            ])
+          }
+          const tool = body.messages.find((m) => m.role === 'tool')
+          return sseResponse([event(tool.content.includes('Full page text') ? 'Page read.' : 'Page read failed.'), 'data: [DONE]\n\n'])
+        }
+        assert.equal(String(url), 'https://r.jina.ai/https://example.com/news')
+        return new Response('Full page text', { status: 200 })
+      },
+      keys: { tavily: '' },
+      now: () => 1000,
+    }
+  )
+  const task = await waitFor(started.json.taskId, 'completed')
+  assert.ok(requested.includes('https://r.jina.ai/https://example.com/news'))
+  assert.deepEqual(task.result.sources, [{ title: 'example.com', url: 'https://example.com/news', kind: 'opened' }])
+  assert.equal(task.result.reply, 'Page read.')
 }
 
 function toolRound(calls) {
