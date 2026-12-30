@@ -322,8 +322,7 @@ function progressNote(name, args, out) {
 }
 
 
-const PROVIDER_ORDER = (process.env.NOVA_PROVIDER_ORDER ||
-  'ollama').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+const PROVIDER_ORDER = ['ollama']; // AVA uses local Qwen only; hosted providers are disabled.
 
 const MAX_AGENT_ROUNDS = Math.max(
   6,
@@ -332,8 +331,8 @@ const MAX_AGENT_ROUNDS = Math.max(
 
 function providerConfig(provider, hasImage, preferredModel = '') {
   const localModel = hasImage
-    ? (process.env.NOVA_LOCAL_VISION_MODEL || process.env.NOVA_LOCAL_MODEL || 'qwen2.5:7b-instruct')
-    : (process.env.NOVA_LOCAL_MODEL || 'qwen2.5:7b-instruct');
+    ? (process.env.NOVA_LOCAL_VISION_MODEL || process.env.NOVA_LOCAL_MODEL || 'qwen3.5:9b')
+    : (process.env.NOVA_LOCAL_MODEL || 'qwen3.5:9b');
   const localUrl = process.env.NOVA_LOCAL_MODEL_URL || 'http://127.0.0.1:11434/v1/chat/completions';
   const configs = {
     ollama: {
