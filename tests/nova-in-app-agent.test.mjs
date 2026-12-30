@@ -48,9 +48,9 @@ let lastRequest = null
 
   const { readFile } = await import('node:fs/promises')
   const source = await readFile(new URL('../src/core/inAppAgent.ts', import.meta.url), 'utf8')
-  assert.match(source, /ctx\.sources\.push\(\{ title: new URL\(openedUrl\)\.hostname, url: openedUrl, kind: 'opened' \}\)/, 'successfully read pages are included and classified in the task source list')
+  assert.match(source, /ctx\.sources\.push\(\{ title: parsed\.hostname, url, kind: 'opened' \}\)/, 'successfully read pages are included and classified in the task source list')
   assert.match(source, /existingSource\.kind = 'opened'/, 'a search result is upgraded when its page is successfully opened')
-  assert.match(source, /Include successfully opened pages in the task's source list/, 'source reporting distinguishes page reads from search snippets')
+  assert.match(source, /existingSource\.title = parsed\.hostname/, 'opened pages without an existing search title use their hostname')
   assert.match(source, /for \(const call of answer\.toolCalls\)/, 'dependent tool calls execute in declared order')
   assert.doesNotMatch(source, /Promise\.all\(answer\.toolCalls\.map/, 'tool steps are not launched concurrently')
   assert.match(source, /task\.status = completion\.status/, 'task status uses deterministic completion checks')
