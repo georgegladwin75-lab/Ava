@@ -2063,77 +2063,106 @@ async function runLocalTool(name: string, args: Record<string, unknown>, ctx: To
   if (name === 'web_search') {
     const query = typeof args.query === 'string' ? args.query.trim() : ''
     if (!query) return 'Search needs a query.'
-    if (!ctx.tavilyKey) return 'Web search is not set up: add a Tavily key in Settings.'
+    ctx.task.progress.push({ message: \`Searching the web for "\${query}"...\` })
 
-    ctx.task.progress.push({ message: `Searching the web for "${query}"...` })
-
-    const response = await ctx.fetchImpl(TAVILY_SEARCH, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        api_key: ctx.tavilyKey,
-        query,
-        max_results: 6,
-        include_answer: true,
-        search_depth: 'basic',
-      }),
-      signal: ctx.signal,
-    })
-
-    if (!response.ok) return `Search failed (HTTP ${response.status}).`
-
-    const data = (await response.json()) as {
-      answer?: string
-      results?: { title?: string; url?: string; content?: string }[]
-    }
-
-    const results = (data.results || []).slice(0, 6).filter((r) => r.url)
-    for (const result of results) {
-      if (result.url && !ctx.sources.some((s) => s.url === result.url)) {
-        ctx.sources.push({ title: result.title || result.url, url: result.url, kind: 'search' })
+    // Use the configured provider first; fall back to a no-key search service.
+    if (ctx.tavilyKey) {
+      try {
+        const response = await ctx.fetchImpl(TAVILY_SEARCH, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ api_key: ctx.tavilyKey, query, max_results: 6, include_answer: true, search_depth: 'basic' }),
+          signal: ctx.signal,
+        })
+        if (response.ok) {
+          const data = (await response.json()) as { answer?: string; results?: { title?: string; url?: string; content?: string }[] }
+          const results = (data.results || []).slice(0, 6).filter((item) => item.url)
+          for (const item of results) {
+            if (item.url && !ctx.sources.some((source) => source.url === item.url)) ctx.sources.push({ title: item.title || item.url, url: item.url, kind: 'search' })
+          }
+          if (results.length || data.answer) {
+            const body = results.map((item, index) => \`\${index + 1}. \${item.title || 'Untitled'} — \${item.url}\n\${(item.content || '').slice(0, 500)}\`).join('\n\n')
+            return [data.answer ? \`Summary: \${data.answer}\` : '', body].filter(Boolean).join('\n\n').slice(0, 6000)
+          }
+        }
+      } catch (error) {
+        if (ctx.signal.aborted) throw error
       }
     }
 
-    if (!results.length && !data.answer) return 'No results.'
-    const body = results
-      .map((r, i) => `${i + 1}. ${r.title || 'Untitled'} — ${r.url}\n${(r.content || '').slice(0, 500)}`)
-      .join('\n\n')
-
-    return [data.answer ? `Summary: ${data.answer}` : '', body].filter(Boolean).join('\n\n').slice(0, 6000)
+    try {
+      const response = await ctx.fetchImpl(\`https://s.jina.ai/\${encodeURIComponent(query)}\`, {
+        headers: { Accept: 'text/plain', 'X-Return-Format': 'markdown' },
+        signal: ctx.signal,
+      })
+      if (!response.ok) return \`Free web search failed (HTTP \${response.status}); the optional search provider was unavailable too.\`
+      const resultText = (await response.text()).slice(0, 12000)
+      const links = [...resultText.matchAll(/\[([^\]]{1,180})\]\((https?:\/\/[^\s)]+)\)/g)].slice(0, 8)
+      for (const match of links) {
+        const url = match[2]
+        if (!ctx.sources.some((source) => source.url === url)) ctx.sources.push({ title: match[1], url, kind: 'search' })
+      }
+      return resultText.trim()
+        ? \`Free web search results (via Jina; verify important details against the linked pages):\n\${resultText.slice(0, 6000)}\`
+        : 'The free search service returned no results.'
+    } catch (error) {
+      if (ctx.signal.aborted) throw error
+      return 'Web search is unavailable right now. Check the internet connection and try again.'
+    }
   }
 
   if (name === 'fetch_url') {
-    const url = typeof args.url === 'string' ? args.url.trim() : ''
-    if (!/^https?:\/\//i.test(url)) return 'That is not a web address.'
-    if (!ctx.tavilyKey) return 'Reading pages is not set up: add a Tavily key in Settings.'
+    const raw = typeof args.url === 'string' ? args.url.trim() : ''
+    let parsed: URL
+    try { parsed = new URL(raw) } catch { return 'That is not a valid webpage address.' }
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) return 'Only public HTTP or HTTPS webpage addresses can be read.'
+    const host = parsed.hostname.toLowerCase()
+    if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host === '::1' ||
+        /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host)) return 'Private or local network addresses cannot be fetched.'
+    const url = parsed.toString()
+    ctx.task.progress.push({ message: \`Reading \${parsed.hostname}...\` })
 
-    ctx.task.progress.push({ message: `Reading ${new URL(url).hostname}...` })
+    let pageText = ''
+    if (ctx.tavilyKey) {
+      try {
+        const response = await ctx.fetchImpl(TAVILY_EXTRACT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ api_key: ctx.tavilyKey, urls: [url] }),
+          signal: ctx.signal,
+        })
+        if (response.ok) {
+          const data = (await response.json()) as { results?: { url?: string; raw_content?: string }[] }
+          pageText = data.results?.[0]?.raw_content || ''
+        }
+      } catch (error) {
+        if (ctx.signal.aborted) throw error
+      }
+    }
+    if (!pageText) {
+      try {
+        const response = await ctx.fetchImpl(\`https://r.jina.ai/\${url}\`, {
+          headers: { Accept: 'text/plain', 'X-Return-Format': 'markdown' },
+          signal: ctx.signal,
+        })
+        if (!response.ok) return \`Could not read the page (HTTP \${response.status}).\`
+        pageText = await response.text()
+      } catch (error) {
+        if (ctx.signal.aborted) throw error
+        return 'Could not read this page. The page reader may be unavailable or the site may block access.'
+      }
+    }
+    if (!pageText.trim()) return 'The page had no readable text.'
 
-    const response = await ctx.fetchImpl(TAVILY_EXTRACT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ api_key: ctx.tavilyKey, urls: [url] }),
-      signal: ctx.signal,
-    })
-
-    if (!response.ok) return `Could not read the page (HTTP ${response.status}).`
-
-    const data = (await response.json()) as { results?: { url?: string; raw_content?: string }[] }
-    const page = data.results?.[0]
-    if (!page?.raw_content) return 'The page had no readable text.'
-
-    // Include successfully opened pages in the task's source list so the
-    // final answer can distinguish pages actually read from search snippets.
-    const openedUrl = typeof page.url === 'string' && (page.url.startsWith('https://') || page.url.startsWith('http://')) ? page.url : url
-    const existingSource = ctx.sources.find((source) => source.url === openedUrl)
+    const existingSource = ctx.sources.find((source) => source.url === url)
     if (existingSource) {
       existingSource.kind = 'opened'
-      if (!existingSource.title || existingSource.title === openedUrl) existingSource.title = new URL(openedUrl).hostname
+      if (!existingSource.title) existingSource.title = parsed.hostname
     } else {
-      ctx.sources.push({ title: new URL(openedUrl).hostname, url: openedUrl, kind: 'opened' })
+      ctx.sources.push({ title: parsed.hostname, url, kind: 'opened' })
     }
-
-    return page.raw_content.slice(0, 8000)
+    return pageText.slice(0, 8000)
   }
 
   if (name === 'show_cards') {
