@@ -2063,7 +2063,7 @@ async function runLocalTool(name: string, args: Record<string, unknown>, ctx: To
   if (name === 'web_search') {
     const query = typeof args.query === 'string' ? args.query.trim() : ''
     if (!query) return 'Search needs a query.'
-    ctx.task.progress.push({ message: \`Searching the web for "\${query}"...\` })
+    ctx.task.progress.push({ message: `Searching the web for "${query}"...` })
 
     // Use the configured provider first; fall back to a no-key search service.
     if (ctx.tavilyKey) {
@@ -2081,8 +2081,8 @@ async function runLocalTool(name: string, args: Record<string, unknown>, ctx: To
             if (item.url && !ctx.sources.some((source) => source.url === item.url)) ctx.sources.push({ title: item.title || item.url, url: item.url, kind: 'search' })
           }
           if (results.length || data.answer) {
-            const body = results.map((item, index) => \`\${index + 1}. \${item.title || 'Untitled'} — \${item.url}\n\${(item.content || '').slice(0, 500)}\`).join('\n\n')
-            return [data.answer ? \`Summary: \${data.answer}\` : '', body].filter(Boolean).join('\n\n').slice(0, 6000)
+            const body = results.map((item, index) => `${index + 1}. ${item.title || 'Untitled'} — ${item.url}\n${(item.content || '').slice(0, 500)}`).join('\n\n')
+            return [data.answer ? `Summary: ${data.answer}` : '', body].filter(Boolean).join('\n\n').slice(0, 6000)
           }
         }
       } catch (error) {
@@ -2091,11 +2091,11 @@ async function runLocalTool(name: string, args: Record<string, unknown>, ctx: To
     }
 
     try {
-      const response = await ctx.fetchImpl(\`https://s.jina.ai/\${encodeURIComponent(query)}\`, {
+      const response = await ctx.fetchImpl(`https://s.jina.ai/${encodeURIComponent(query)}`, {
         headers: { Accept: 'text/plain', 'X-Return-Format': 'markdown' },
         signal: ctx.signal,
       })
-      if (!response.ok) return \`Free web search failed (HTTP \${response.status}); the optional search provider was unavailable too.\`
+      if (!response.ok) return `Free web search failed (HTTP ${response.status}); the optional search provider was unavailable too.`
       const resultText = (await response.text()).slice(0, 12000)
       const links = [...resultText.matchAll(/\[([^\]]{1,180})\]\((https?:\/\/[^\s)]+)\)/g)].slice(0, 8)
       for (const match of links) {
@@ -2103,7 +2103,7 @@ async function runLocalTool(name: string, args: Record<string, unknown>, ctx: To
         if (!ctx.sources.some((source) => source.url === url)) ctx.sources.push({ title: match[1], url, kind: 'search' })
       }
       return resultText.trim()
-        ? \`Free web search results (via Jina; verify important details against the linked pages):\n\${resultText.slice(0, 6000)}\`
+        ? `Free web search results (via Jina; verify important details against the linked pages):\n${resultText.slice(0, 6000)}`
         : 'The free search service returned no results.'
     } catch (error) {
       if (ctx.signal.aborted) throw error
@@ -2121,7 +2121,7 @@ async function runLocalTool(name: string, args: Record<string, unknown>, ctx: To
         /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host) ||
         /^172\.(1[6-9]|2\d|3[01])\./.test(host)) return 'Private or local network addresses cannot be fetched.'
     const url = parsed.toString()
-    ctx.task.progress.push({ message: \`Reading \${parsed.hostname}...\` })
+    ctx.task.progress.push({ message: `Reading ${parsed.hostname}...` })
 
     let pageText = ''
     if (ctx.tavilyKey) {
@@ -2142,11 +2142,11 @@ async function runLocalTool(name: string, args: Record<string, unknown>, ctx: To
     }
     if (!pageText) {
       try {
-        const response = await ctx.fetchImpl(\`https://r.jina.ai/\${url}\`, {
+        const response = await ctx.fetchImpl(`https://r.jina.ai/${url}`, {
           headers: { Accept: 'text/plain', 'X-Return-Format': 'markdown' },
           signal: ctx.signal,
         })
-        if (!response.ok) return \`Could not read the page (HTTP \${response.status}).\`
+        if (!response.ok) return `Could not read the page (HTTP ${response.status}).`
         pageText = await response.text()
       } catch (error) {
         if (ctx.signal.aborted) throw error
