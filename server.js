@@ -455,7 +455,7 @@ app.get('/api/model/status', async (req, res) => {
   try {
     const status = await probeNOVAOllamaRuntime({
       chatCompletionsUrl: process.env.NOVA_LOCAL_MODEL_URL || 'http://127.0.0.1:11434/v1/chat/completions',
-      configuredModel: process.env.NOVA_LOCAL_MODEL || 'qwen2.5:7b-instruct',
+      configuredModel: process.env.NOVA_LOCAL_MODEL || 'qwen3.5:9b',
       apiKey: process.env.NOVA_LOCAL_MODEL_KEY || '',
       timeoutMs: 5000
     });
@@ -586,7 +586,7 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'Invalid messages' })
     }
 
-    const chatProvider = (process.env.NOVA_CHAT_PROVIDER || 'ollama').trim().toLowerCase()
+    const chatProvider = 'ollama' // AVA local-only mode; ignore legacy cloud provider settings
     if (!['ollama', 'groq', 'nvidia'].includes(chatProvider)) {
       return res.status(503).json({ error: 'Unsupported NOVA_CHAT_PROVIDER. Use ollama, groq or nvidia.' })
     }
@@ -883,7 +883,7 @@ app.post('/api/memory/extract', async (req, res) => {
       return res.status(400).json({ actions: [] })
     }
 
-    const memoryProvider = (process.env.NOVA_CHAT_PROVIDER || 'ollama').trim().toLowerCase()
+    const memoryProvider = 'ollama' // Keep memory extraction local; never send memories to a hosted provider
     if (memoryProvider === 'groq' && !process.env.GROQ_API_KEY) {
       return res.status(503).json({ actions: [] })
     }
@@ -1316,8 +1316,7 @@ app.post('/api/agent', async (req, res) => {
       return res.status(400).json({ error: 'Invalid messages' });
     }
 
-    const configuredProviders = (process.env.NOVA_PROVIDER_ORDER || 'ollama')
-      .split(',').map(provider => provider.trim().toLowerCase()).filter(Boolean);
+    const configuredProviders = ['ollama']; // Local-only agent admission; hosted providers are disabled.
     const providerAvailable = Boolean(
       configuredProviders.includes('ollama') ||
       (configuredProviders.includes('groq') && process.env.GROQ_API_KEY) ||
