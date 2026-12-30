@@ -70,8 +70,28 @@ public class NovaInferencePlugin extends Plugin {
                     throw new IllegalStateException("The previous model file failed verification and could not be removed.");
                 }
                 if (!directory.exists() && !directory.mkdirs()) throw new IllegalStateException("Could not create NOVA model storage.");
+
+                // Recover a complete .part file left behind if the app stopped
+                // after the last byte arrived but before finalization.
+                if (temporary.isFile() && temporary.length() == expectedBytes) {
+                    if (expectedSha256.equals(sha256(temporary))) {
+                        if (!temporary.renameTo(target)) throw new IllegalStateException("The verified model could not be finalized.");
+                        JSObject recovered = new JSObject();
+                        recovered.put("path", target.getAbsolutePath());
+                        recovered.put("sizeBytes", target.length());
+                        recovered.put("sha256Verified", true);
+                        recovered.put("alreadyDownloaded", false);
+                        call.resolve(recovered);
+                        return;
+                    }
+                    if (!temporary.delete()) throw new IllegalStateException("The complete partial model failed verification and could not be reset.");
+                }
+
                 long offset = temporary.isFile() ? temporary.length() : 0L;
-                if (offset > expectedBytes) { if (!temporary.delete()) throw new IllegalStateException("Could not reset oversized partial model."); offset = 0L; }
+                if (offset > expectedBytes) {
+                    if (!temporary.delete()) throw new IllegalStateException("Could not reset oversized partial model.");
+                    offset = 0L;
+                }
                 StatFs storage = new StatFs(getContext().getFilesDir().getAbsolutePath());
                 long available = storage.getAvailableBytes();
                 long requiredSpace = (expectedBytes - offset) + (256L * 1024L * 1024L);
@@ -89,7 +109,13 @@ public class NovaInferencePlugin extends Plugin {
                 connection.connect();
                 int response = connection.getResponseCode();
                 if (response != HttpURLConnection.HTTP_OK && response != HttpURLConnection.HTTP_PARTIAL) throw new IllegalStateException("Model download failed with HTTP " + response);
-                if (offset > 0 && response == HttpURLConnection.HTTP_OK) offset = 0L; // Host ignored Range: restart safely.
+                boolean appendToPartial = offset > 0;
+                if (offset > 0 && response == HttpURLConnection.HTTP_OK) {
+                    // The server ignored Range. Restart from byte zero and truncate
+                    // the stale partial file rather than appending a second copy.
+                    offset = 0L;
+                    appendToPartial = false;
+                }
                 if (response == HttpURLConnection.HTTP_PARTIAL) {
                     String contentRange = connection.getHeaderField("Content-Range");
                     java.util.regex.Matcher range = java.util.regex.Pattern.compile("^bytes (\\d+)-(\\d+)/(\\d+)$", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(contentRange == null ? "" : contentRange.trim());
@@ -106,7 +132,7 @@ public class NovaInferencePlugin extends Plugin {
                 if (contentLength > 0 && contentLength != expectedRemaining) throw new IllegalStateException("The model host returned an unexpected download segment size.");
                 long total = offset;
                 byte[] buffer = new byte[1024 * 1024];
-                try (FileOutputStream output = new FileOutputStream(temporary, offset > 0); java.io.InputStream input = connection.getInputStream()) {
+                try (FileOutputStream output = new FileOutputStream(temporary, appendToPartial); java.io.InputStream input = connection.getInputStream()) {
                     int count;
                     while ((count = input.read(buffer)) != -1) {
                         total += count;
