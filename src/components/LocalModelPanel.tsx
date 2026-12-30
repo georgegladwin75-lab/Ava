@@ -74,7 +74,14 @@ export default function LocalModelPanel() {
     try {
       const result = await Inference.downloadQwenModel()
       if (!result.sha256Verified) throw new Error('Model integrity verification did not pass.')
-      setMessage('Download complete. SHA-256 integrity verified. Checking the saved file…')
+      setMessage('Download complete. SHA-256 integrity verified. Loading Qwen into memory…')
+      try {
+        await Inference.loadModel({ path: result.path, contextSize: 4096, threads: 4 })
+        setMessage('Qwen downloaded, verified, and loaded. Local inference is ready.')
+      } catch (loadError) {
+        const detail = loadError instanceof Error ? loadError.message : 'Unknown model loading error.'
+        setMessage('Qwen downloaded and verified, but could not load: ' + detail + ' The model file is kept on this device; you can retry Load local model.')
+      }
       await refresh()
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Model download failed.')
