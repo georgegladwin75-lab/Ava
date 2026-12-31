@@ -95,6 +95,7 @@ Java_com_nova_assistant_NativeLlamaRuntime_nativeLoadModel(
         g_mtmd = mtmd_init_from_file(projector_path.c_str(), g_model, vision_params);
         if (!g_mtmd || !mtmd_support_vision(g_mtmd)) {
             NOVA_LOGE("Could not initialize vision projector: %s", projector_path.c_str());
+            if (g_mtmd) { mtmd_free(g_mtmd); g_mtmd = nullptr; }
             if (g_context) { llama_free(g_context); g_context = nullptr; }
             if (g_model) { llama_model_free(g_model); g_model = nullptr; }
             g_model_path.clear();
