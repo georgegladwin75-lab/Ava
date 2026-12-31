@@ -52,7 +52,7 @@ export default function LocalModelPanel() {
         : modelStatus.exists
           ? (runtimeStatus.loaded ? 'Qwen is loaded and ready on this device.' : 'Qwen model file is present. Load it to start local inference.')
           : modelStatus.filePresent
-            ? `Qwen file found but not ready: ${modelStatus.status || 'size or read check failed'} (${(modelStatus.sizeBytes / 1073741824).toFixed(2)} / 5.29 GiB). The file has not been deleted.`
+            ? `Qwen download is incomplete or unreadable: ${modelStatus.status || 'size or read check failed'} (${(modelStatus.sizeBytes / 1073741824).toFixed(2)} / 5.29 GiB). Existing partial data is preserved; use Resume / repair to continue.`
             : 'Qwen model file is not present in AVA storage. Download it to begin.')
     } catch {
       setMessage('Could not read local model status.')
@@ -70,7 +70,11 @@ export default function LocalModelPanel() {
   }, [refresh])
 
   const download = async () => {
-    setBusy(true); setProgress({ downloadedBytes: 0, totalBytes: 5680522464 }); setMessage('Downloading Qwen 3.5 9B… Keep AVA open until it finishes.')
+    const savedBytes = model?.filePresent ? Math.max(0, Math.min(model.sizeBytes, 5680522464)) : 0
+    setBusy(true); setProgress({ downloadedBytes: savedBytes, totalBytes: 5680522464 })
+    setMessage(savedBytes > 0
+      ? `Resuming Qwen 3.5 9B from ${(savedBytes / 1073741824).toFixed(2)} GiB of saved data… Keep AVA open until it finishes.`
+      : 'Downloading Qwen 3.5 9B… Keep AVA open until it finishes.')
     try {
       const result = await Inference.downloadQwenModel()
       if (!result.sha256Verified) throw new Error('Model integrity verification did not pass.')
@@ -163,7 +167,7 @@ export default function LocalModelPanel() {
       {progress && <p>{percent}% · {(progress.downloadedBytes / 1073741824).toFixed(2)} / 5.29 GiB</p>}
       {progress && <progress max={progress.totalBytes} value={progress.downloadedBytes} style={{ width: '100%' }} />}
       {!native && <p>Install the AVA Android APK to manage the on-device model.</p>}
-      {native && !model?.exists && <button type="button" disabled={busy || !runtime?.available} onClick={() => void download()}>{busy ? 'Working…' : 'Download Qwen model (5.68 GB)'}</button>}
+      {native && !model?.exists && <button type="button" disabled={busy || !runtime?.available} onClick={() => void download()}>{busy ? 'Working…' : model?.filePresent && model.sizeBytes > 0 ? 'Resume / repair Qwen model' : 'Download Qwen model (5.68 GB)'}</button>}
       {native && model?.exists && !runtime?.loaded && <button type="button" disabled={busy || !runtime?.available} onClick={() => void load()}>{busy ? 'Loading…' : 'Load local model'}</button>}
       {native && runtime?.loaded && <>
         <textarea aria-label="Local model test prompt" value={testPrompt} onChange={event => setTestPrompt(event.target.value)} rows={2} />
