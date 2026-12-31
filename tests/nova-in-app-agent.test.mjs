@@ -2271,3 +2271,14 @@ console.log('NOVA in-app agent tests passed.')
   assert.doesNotMatch(source, /Authorization:\s*\`Bearer/)
   assert.match(source, /buffer\.split\('\\n'\)/, 'SSE events are split on actual newline boundaries')
 }
+
+
+// Qwen is SHA-256 checked again before native loading, not just after download.
+{
+  const { readFile } = await import('node:fs/promises')
+  const native = await readFile(new URL('../android/app/src/main/java/com/nova/assistant/NovaInferencePlugin.java', import.meta.url), 'utf8')
+  assert.match(native, /expectedSha256\.equals\(sha256\(selectedModel\)\)/)
+  assert.match(native, /failed SHA-256 integrity verification/)
+  assert.match(native, /The file was kept; use Resume \/ repair/)
+}
+
