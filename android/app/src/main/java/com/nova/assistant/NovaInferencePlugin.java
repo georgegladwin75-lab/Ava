@@ -287,6 +287,11 @@ public class NovaInferencePlugin extends Plugin {
         final File selectedModel = model;
         worker.execute(() -> {
             try {
+                final String expectedSha256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8";
+                if (!expectedSha256.equals(sha256(selectedModel))) {
+                    call.reject("The Qwen model file has the expected size but failed SHA-256 integrity verification. The file was kept; use Resume / repair to download a verified copy.");
+                    return;
+                }
                 File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
                 boolean loaded = NativeLlamaRuntime.loadModel(selectedModel.getAbsolutePath(), projector.isFile() ? projector.getAbsolutePath() : null, contextSize, threads);
                 if (!loaded) {
