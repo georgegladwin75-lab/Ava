@@ -98,7 +98,7 @@ export type ChatTask = {
 const TASK_TTL_MS = 30 * 60 * 1000
 const MAX_TASKS = 50
 const MAX_TOOL_ROUNDS = 12
-const DEFAULT_MODEL = 'qwen3.5:9b'
+const DEFAULT_MODEL = 'qwen3.5:4b'
 const TAVILY_SEARCH = 'https://api.tavily.com/search'
 const TAVILY_EXTRACT = 'https://api.tavily.com/extract'
 
@@ -2627,7 +2627,7 @@ async function callLocalModel({
     onDelta(generated.text)
     return { reply: generated.text.trim(), model: 'Qwen 3.5 4B · on-device llama.cpp vision', toolCalls: [] }
   }
-  const model = 'qwen3.5:9b'
+  const model = 'qwen3.5:4b'
   const response = await fetchImpl(LOCAL_MODEL_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2644,7 +2644,7 @@ async function callLocalModel({
   if (!response.ok) {
     const detail = await response.text().catch(() => '')
     if (response.status === 404) {
-      throw new Error('The local Qwen model is not available. Start AVA local inference and make sure qwen3.5:9b is installed.')
+      throw new Error('The local Qwen model is not available. Start AVA local inference and make sure qwen3.5:4b is installed.')
     }
     if (response.status === 400 && vision) {
       throw new Error('The local model runtime does not have image support enabled. Install the matching Qwen vision projector and restart the local runtime.')
