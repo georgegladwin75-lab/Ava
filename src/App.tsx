@@ -1688,6 +1688,7 @@ window.speechSynthesis?.cancel?.()
       </header>
 
       <InterruptedTasksPanel />
+      {!showSettings && !appLocked && <LocalModelPanel />}
 
       {showMenu && (
         <>
