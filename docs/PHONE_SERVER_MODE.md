@@ -1,5 +1,7 @@
 # NOVA Phone Server Mode
 
+> **Status correction (2026-12-31):** This document's historical "Current repository state" and "Implemented milestone" sections below predate the native llama.cpp integration and are no longer an accurate description of the current APK. The current Android app includes a bundled ARM64 llama.cpp JNI runtime and a Qwen3.5-9B Q4_K_M local model path. The app now verifies the expected model file size and SHA-256 before loading, can attempt automatic loading before chat inference, and uses phone-balanced context/thread/batch settings. The current model is approximately 5.68 GB on disk. CI has verified compilation and automated bridge tests; real-device inference, thermal behavior, model persistence after upgrade, and sustained background operation remain unverified. Do not use the older 1.5B download section below as instructions for the current AVA build. See `AVA_RECOVERY_NOTES.md` and the current `src/core/inAppAgent.ts` / native Android sources for the implementation baseline.
+
 ## Goal
 
 Use the Realme GT 6 (16 GB RAM / 512 GB storage) as NOVA's self-hosted inference server. The Android app remains the user interface. The phone runs the model locally and serves authenticated requests to NOVA. The same phone can use the app and host the inference service; other devices may connect only through a private, authenticated network path.
