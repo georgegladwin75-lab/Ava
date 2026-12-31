@@ -44,6 +44,9 @@ assert.ok(!app.includes('nova-token') && !app.includes('memoryCloudConsent'), 'U
 const inferencePlugin = await read('../android/app/src/main/java/com/nova/assistant/NovaInferencePlugin.java')
 const nativeRuntime = await read('../android/app/src/main/java/com/nova/assistant/NativeLlamaRuntime.java')
 const nativeJni = await read('../android/app/src/main/cpp/nova_llama_jni.cpp')
+assert.ok(nativeJni.includes('context_params.n_batch = 128') && nativeJni.includes('context_params.n_ubatch = 64'), 'phone inference uses reduced batch sizes to limit memory pressure and sustained CPU load');
+assert.ok(nativeJni.includes('std::clamp(threads, 2, 4)') && nativeJni.includes('std::clamp(context_params.n_threads, 2, 3)'), 'phone inference caps CPU threads for thermal balance');
+assert.ok(inAppAgent.includes('maxTokens: 512'), 'local agent uses a bounded response token budget for shorter generation work');
 assert.ok(inferencePlugin.includes('public void downloadQwenModel') && inferencePlugin.includes('public void loadModel') && inferencePlugin.includes('public void generate'), 'native inference exposes verified model download, loading and text generation')
 assert.ok(inferencePlugin.includes('Qwen auto-loaded for chat at context') && inferencePlugin.includes('failed SHA-256 verification'), 'chat automatically verifies and loads an installed Qwen model when needed');
 assert.ok(inferencePlugin.includes('could not load into memory') && inferencePlugin.includes('Settings → On-device AI'), 'chat reports actionable model loading and memory diagnostics');
