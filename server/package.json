@@ -4,7 +4,7 @@
   "type": "module",
   "version": "1.0.0",
   "dependencies": {
-    "nodemailer": "^10.6.3",
+    "nodemailer": "^11.4.1",
     "pdfkit": "latest",
     "docx": "latest",
     "exceljs": "latest",
