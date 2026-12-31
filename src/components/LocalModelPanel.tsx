@@ -35,7 +35,7 @@ export default function LocalModelPanel() {
   const [testPrompt, setTestPrompt] = useState('Say hello in one short sentence.')
   const [testReply, setTestReply] = useState('')
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (updateMessage = true) => {
     if (Capacitor.getPlatform() !== 'android') {
       setNative(false)
       setMessage('On-device llama.cpp is available in the Android app build.')
@@ -47,7 +47,7 @@ export default function LocalModelPanel() {
       setRuntime(runtimeStatus)
       setModel(modelStatus)
       setVisionModel(visionStatus)
-      setMessage(!runtimeStatus.available
+      if (updateMessage) setMessage(!runtimeStatus.available
         ? 'The native llama.cpp library is not present in this build.'
         : modelStatus.exists
           ? (runtimeStatus.loaded ? 'Qwen is loaded and ready on this device.' : 'Qwen model file is present. Load it to start local inference.')
@@ -86,7 +86,7 @@ export default function LocalModelPanel() {
         const detail = loadError instanceof Error ? loadError.message : 'Unknown model loading error.'
         setMessage('Qwen downloaded and verified, but could not load: ' + detail + ' The model file is kept on this device; you can retry Load local model.')
       }
-      await refresh()
+      await refresh(false)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Model download failed.')
     } finally { setBusy(false); setProgress(null) }
@@ -169,6 +169,8 @@ export default function LocalModelPanel() {
       {progress && <p>{percent}% · {(progress.downloadedBytes / 1073741824).toFixed(2)} / 5.29 GiB</p>}
       {progress && <progress max={progress.totalBytes} value={progress.downloadedBytes} style={{ width: '100%' }} />}
       {!native && <p>Install the AVA Android APK to manage the on-device model.</p>}
+      {native && model?.filePresent && <p>Saved model file detected: {(model.sizeBytes / 1073741824).toFixed(2)} / 5.29 GiB · {model.readable ? 'readable' : 'not readable'} · status: {model.status || 'unknown'}. AVA will not label this file as missing.</p>}
+      {native && !model?.filePresent && model?.partialPresent && <p>Resumable download data: {((model.partialBytes || 0) / 1073741824).toFixed(2)} GiB saved.</p>}
       {native && !model?.exists && <button type="button" disabled={busy || !runtime?.available} onClick={() => void download()}>{busy ? 'Working…' : model?.filePresent && model.sizeBytes > 0 ? 'Resume / repair Qwen model' : 'Download Qwen model (5.68 GB)'}</button>}
       {native && model?.exists && !runtime?.loaded && <button type="button" disabled={busy || !runtime?.available} onClick={() => void load()}>{busy ? 'Loading…' : 'Load local model'}</button>}
       {native && runtime?.loaded && <>
