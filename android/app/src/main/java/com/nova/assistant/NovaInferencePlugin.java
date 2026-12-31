@@ -170,11 +170,16 @@ public class NovaInferencePlugin extends Plugin {
 
     @PluginMethod
     public void getQwenVisionModel(PluginCall call) {
-        File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
+        File directory = new File(getContext().getFilesDir(), "models");
+        File projector = new File(directory, "mmproj-F16.gguf");
+        File partial = new File(directory, "mmproj-F16.gguf.part");
         JSObject result = new JSObject();
-        result.put("exists", projector.isFile() && projector.length() > 500L * 1024L * 1024L);
+        result.put("exists", projector.isFile() && projector.length() == 918166080L);
         result.put("path", projector.isFile() ? projector.getAbsolutePath() : "");
         result.put("sizeBytes", projector.isFile() ? projector.length() : 0L);
+        result.put("partialPresent", partial.isFile());
+        result.put("partialBytes", partial.isFile() ? partial.length() : 0L);
+        result.put("expectedSizeBytes", 918166080L);
         call.resolve(result);
     }
 
