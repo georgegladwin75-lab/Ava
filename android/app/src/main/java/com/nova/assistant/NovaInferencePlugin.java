@@ -226,7 +226,7 @@ public class NovaInferencePlugin extends Plugin {
                 if (offset > 0 && response == HttpURLConnection.HTTP_OK) { offset = 0L; append = false; }
                 if (response == HttpURLConnection.HTTP_PARTIAL) {
                     String contentRange = connection.getHeaderField("Content-Range");
-                    java.util.regex.Matcher range = java.util.regex.Pattern.compile("^bytes (\\\\d+)-(\\\\d+)/(\\\\d+)$", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(contentRange == null ? "" : contentRange.trim());
+                    java.util.regex.Matcher range = java.util.regex.Pattern.compile("^bytes (\\d+)-(\\d+)/(\\d+)$", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(contentRange == null ? "" : contentRange.trim());
                     if (!range.matches()) throw new IllegalStateException("The vision host returned a missing or invalid Content-Range header.");
                     long rangeStart = Long.parseLong(range.group(1));
                     long rangeEnd = Long.parseLong(range.group(2));
