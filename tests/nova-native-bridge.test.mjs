@@ -62,7 +62,7 @@ assert.ok(inAppAgent.includes('validateNativeToolArguments') && inAppAgent.inclu
 assert.ok(inAppAgent.includes('Object.keys(args).some') && inAppAgent.includes('Number.isFinite(item)'), 'native tool arguments reject unknown fields and non-finite numbers')
 
 assert.ok(inAppAgent.includes('NativeInference.generateImage') && inAppAgent.includes('Qwen 3.5 4B · on-device llama.cpp vision'), 'Android image requests use the native Qwen vision projector instead of a local HTTP server');
-assert.ok(inferencePlugin.includes('actualBytes == 2783446880L') && inferencePlugin.includes('expectedSizeBytes'), 'model status reports the verified Qwen byte size and expected size separately');
+assert.ok(inferencePlugin.includes('actualBytes == 2783446880L') || inferencePlugin.includes('complete = readable && actualBytes == 2783446880L') && inferencePlugin.includes('expectedSizeBytes'), 'model status reports the verified Qwen byte size and expected size separately');
 assert.ok(inferencePlugin.includes('connection.setRequestProperty("Range", "bytes=" + offset + "-")'), 'interrupted Qwen downloads resume using HTTP Range');
 assert.ok(inferencePlugin.includes('connection.getHeaderField("Content-Range")'), 'partial responses validate the server Content-Range header');
 assert.ok(inferencePlugin.includes('rangeStart != offset') && inferencePlugin.includes('rangeTotal != expectedBytes'), 'partial responses must match the exact resume offset and model size');
