@@ -2282,3 +2282,14 @@ console.log('NOVA in-app agent tests passed.')
   assert.match(native, /The file was kept; use Resume \/ repair/)
 }
 
+
+
+ // Qwen retries native loading with smaller contexts before reporting failure.
+{
+  const { readFile } = await import('node:fs/promises')
+  const native = await readFile(new URL('../android/app/src/main/java/com/nova/assistant/NovaInferencePlugin.java', import.meta.url), 'utf8')
+  assert.match(native, /int\[\] contextAttempts = requestedContext > 2048/)
+  assert.match(native, /new int\[\] \{ requestedContext, 2048, 1024 \}/)
+  assert.match(native, /loadedContext = candidateContext/)
+  assert.match(native, /result\.put\("contextSize", loadedContext\)/)
+}
