@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
 type ModelStatus = { available: boolean; version: string; loaded: boolean; modelPath: string; visionAvailable?: boolean }
-type ModelFile = { exists: boolean; path: string; sizeBytes: number; filePresent?: boolean; readable?: boolean; expectedSizeBytes?: number; status?: string }
+type ModelFile = { exists: boolean; path: string; sizeBytes: number; filePresent?: boolean; readable?: boolean; expectedSizeBytes?: number; status?: string; partialPresent?: boolean; partialBytes?: number }
 type DownloadResult = { path: string; sizeBytes: number; sha256Verified: boolean; alreadyDownloaded: boolean }
 type DownloadProgress = { downloadedBytes: number; totalBytes: number }
 type InferencePlugin = {
   status(): Promise<ModelStatus>
   getQwenModel(): Promise<ModelFile>
   getQwenVisionModel(): Promise<ModelFile>
-  downloadQwenVisionProjector(): Promise<{ path: string; sizeBytes: number; alreadyDownloaded: boolean }>
+  downloadQwenVisionProjector(): Promise<{ path: string; sizeBytes: number; sha256Verified: boolean; alreadyDownloaded: boolean }>
   deleteQwenVisionProjector(): Promise<void>
   generateImage(options: { prompt: string; imageBase64: string; maxTokens: number }): Promise<{ text: string; vision: boolean }>
   downloadQwenModel(): Promise<DownloadResult>
@@ -113,10 +113,12 @@ export default function LocalModelPanel() {
   }
 
   const downloadVision = async () => {
-    setBusy(true); setMessage('Downloading Qwen vision projector (~918 MB)…')
-    try { await Inference.downloadQwenVisionProjector(); setMessage('Vision projector downloaded. Reload Qwen to activate image understanding.'); await refresh() }
+    const savedBytes = visionModel?.partialPresent ? Math.max(0, Math.min(visionModel.partialBytes || 0, 918166080)) : 0
+    setBusy(true); setVisionProgress({ downloadedBytes: savedBytes, totalBytes: 918166080 })
+    setMessage(savedBytes > 0 ? `Resuming Qwen vision projector from ${(savedBytes / 1073741824).toFixed(2)} GiB of saved data… Keep AVA open until it finishes.` : 'Downloading Qwen vision projector (~918 MB)…')
+    try { const result = await Inference.downloadQwenVisionProjector(); if (!result.sha256Verified) throw new Error('Vision projector integrity verification did not pass.'); setMessage('Vision projector downloaded and SHA-256 verified. Reload Qwen to activate image understanding.'); await refresh() }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Vision download failed.') }
-    finally { setBusy(false) }
+    finally { setBusy(false); setVisionProgress(null) }
   }
 
   const askAboutImage = async (file?: File) => {
@@ -177,7 +179,7 @@ export default function LocalModelPanel() {
       </>}
       {visionProgress && <progress max={visionProgress.totalBytes || 1} value={visionProgress.downloadedBytes} style={{ width: '100%' }} />}
       {native && runtime?.loaded && visionModel?.exists && !runtime?.visionAvailable && <p>Vision projector installed. Unload and reload Qwen to activate image understanding.</p>}
-      {native && model?.exists && !visionModel?.exists && <button type="button" disabled={busy} onClick={() => void downloadVision()}>Add vision support (~918 MB)</button>}
+      {native && model?.exists && !visionModel?.exists && <button type="button" disabled={busy} onClick={() => void downloadVision()}>{busy ? 'Working…' : visionModel?.partialPresent && (visionModel.partialBytes || 0) > 0 ? 'Resume Qwen vision download' : 'Add vision support (~918 MB)'}</button>}
       {native && visionModel?.exists && <button type="button" disabled={busy} onClick={() => void removeVision()}>Delete vision projector</button>}
       {native && runtime?.loaded && runtime?.visionAvailable && visionModel?.exists && <><label>Image understanding</label><input type="file" accept="image/jpeg,image/png" disabled={busy} onChange={event => void askAboutImage(event.target.files?.[0])} />{imageReply && <p className="local-model-reply">{imageReply}</p>}</>}
       {native && model?.exists && <button type="button" disabled={busy} onClick={() => void remove()}>Delete downloaded model</button>}
