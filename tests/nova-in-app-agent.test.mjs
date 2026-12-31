@@ -7,6 +7,16 @@ import { clearTaskCheckpoint, listTaskCheckpoints, readTaskStepReceipts, recordT
 
 let lastRequest = null
 
+// Qwen partial downloads are resumable and the UI must expose saved progress.
+{
+  const { readFile } = await import('node:fs/promises')
+  const panel = await readFile(new URL('../src/components/LocalModelPanel.tsx', import.meta.url), 'utf8')
+  assert.match(panel, /const savedBytes = model\?\.filePresent/)
+  assert.match(panel, /Resuming Qwen 3\.5 9B from/)
+  assert.match(panel, /Resume \/ repair Qwen model/)
+  assert.match(panel, /Existing partial data is preserved/)
+}
+
 // Completion must be based on execution evidence, not merely a non-empty model reply.
 {
   assert.equal(isLocalToolFailure('Tool failed: disk full'), true)
