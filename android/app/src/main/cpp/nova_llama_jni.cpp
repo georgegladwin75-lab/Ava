@@ -54,15 +54,24 @@ Java_com_nova_assistant_NativeLlamaRuntime_nativeLoadModel(
         }
     }
     std::lock_guard<std::mutex> lock(g_mutex);
-    release_locked();
-    llama_backend_init();
-
-    llama_model_params model_params = llama_model_default_params();
-    model_params.n_gpu_layers = 0;
-    g_model = llama_model_load_from_file(model_path.c_str(), model_params);
-    if (!g_model) {
-        NOVA_LOGE("Could not load GGUF model: %s", model_path.c_str());
-        return JNI_FALSE;
+    // Context-size fallback calls this JNI method repeatedly. Keep the already
+    // loaded multi-gigabyte weights when retrying the same model; only rebuild
+    // the lightweight context and optional projector state.
+    const bool reuse_model = g_model && g_model_path == model_path;
+    if (reuse_model) {
+        if (g_mtmd) { mtmd_free(g_mtmd); g_mtmd = nullptr; }
+        if (g_context) { llama_free(g_context); g_context = nullptr; }
+    } else {
+        release_locked();
+        llama_backend_init();
+        llama_model_params model_params = llama_model_default_params();
+        model_params.n_gpu_layers = 0;
+        g_model = llama_model_load_from_file(model_path.c_str(), model_params);
+        if (!g_model) {
+            NOVA_LOGE("Could not load GGUF model: %s", model_path.c_str());
+            return JNI_FALSE;
+        }
+        g_model_path = model_path;
     }
 
     llama_context_params context_params = llama_context_default_params();
@@ -73,7 +82,8 @@ Java_com_nova_assistant_NativeLlamaRuntime_nativeLoadModel(
     context_params.n_threads_batch = context_params.n_threads;
     g_context = llama_init_from_model(g_model, context_params);
     if (!g_context) {
-        release_locked();
+        // Preserve g_model so the next smaller-context attempt does not reload
+        // the entire GGUF file and duplicate the expensive allocation work.
         return JNI_FALSE;
     }
     if (!projector_path.empty()) {
@@ -85,7 +95,9 @@ Java_com_nova_assistant_NativeLlamaRuntime_nativeLoadModel(
         g_mtmd = mtmd_init_from_file(projector_path.c_str(), g_model, vision_params);
         if (!g_mtmd || !mtmd_support_vision(g_mtmd)) {
             NOVA_LOGE("Could not initialize vision projector: %s", projector_path.c_str());
-            release_locked();
+            if (g_context) { llama_free(g_context); g_context = nullptr; }
+            if (g_model) { llama_model_free(g_model); g_model = nullptr; }
+            g_model_path.clear();
             return JNI_FALSE;
         }
     }
