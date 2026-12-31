@@ -45,6 +45,8 @@ const inferencePlugin = await read('../android/app/src/main/java/com/nova/assist
 const nativeRuntime = await read('../android/app/src/main/java/com/nova/assistant/NativeLlamaRuntime.java')
 const nativeJni = await read('../android/app/src/main/cpp/nova_llama_jni.cpp')
 assert.ok(inferencePlugin.includes('public void downloadQwenModel') && inferencePlugin.includes('public void loadModel') && inferencePlugin.includes('public void generate'), 'native inference exposes verified model download, loading and text generation')
+assert.ok(inferencePlugin.includes('Qwen auto-loaded for chat at context') && inferencePlugin.includes('failed SHA-256 verification'), 'chat automatically verifies and loads an installed Qwen model when needed');
+assert.ok(inferencePlugin.includes('could not load into memory') && inferencePlugin.includes('Settings → On-device AI'), 'chat reports actionable model loading and memory diagnostics');
 const inAppAgent = await read('../src/core/inAppAgent.ts')
 assert.ok(inAppAgent.includes("registerPlugin<NativeInferenceBridge>('NovaInference')"), 'Android agent registers the native Qwen inference bridge')
 assert.ok(inAppAgent.includes('callNativeLocalModel(messages, signal, onDelta)'), 'Android agent requests run through native on-device inference')
