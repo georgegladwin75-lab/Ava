@@ -66,6 +66,7 @@ assert.ok(inferencePlugin.includes('actualBytes == 5680522464L') && inferencePlu
 assert.ok(inferencePlugin.includes('connection.setRequestProperty("Range", "bytes=" + offset + "-")'), 'interrupted Qwen downloads resume using HTTP Range');
 assert.ok(inferencePlugin.includes('connection.getHeaderField("Content-Range")'), 'partial responses validate the server Content-Range header');
 assert.ok(inferencePlugin.includes('rangeStart != offset') && inferencePlugin.includes('rangeTotal != expectedBytes'), 'partial responses must match the exact resume offset and model size');
+assert.ok(inferencePlugin.includes('Pattern.compile("^bytes (\\\\d+)-(\\\\d+)/(\\\\d+)$"') , 'vision resume Content-Range parser accepts numeric byte ranges');
 assert.ok(inferencePlugin.includes('boolean appendToPartial = offset > 0') && inferencePlugin.includes('new FileOutputStream(temporary, appendToPartial)'), 'resumed model segments append only when the server honors the requested byte range');
 assert.ok(inferencePlugin.includes('response == HttpURLConnection.HTTP_OK') && inferencePlugin.includes('appendToPartial = false'), 'a server that ignores Range restarts the model download instead of corrupting the partial file');
 assert.ok(inferencePlugin.includes('Download paused at ') && inferencePlugin.includes('Preserve incomplete data'), 'incomplete model downloads remain available for a later resume attempt');
