@@ -42,15 +42,16 @@ assert.ok(!app.includes('/api/google/') && !app.includes('/api/memory/extract'),
 assert.ok(!app.includes('nova-token') && !app.includes('memoryCloudConsent'), 'UI has no removed remote-server settings');
 
 const inferencePlugin = await read('../android/app/src/main/java/com/nova/assistant/NovaInferencePlugin.java')
+const modelPanel = await read('../src/components/LocalModelPanel.tsx')
 const nativeRuntime = await read('../android/app/src/main/java/com/nova/assistant/NativeLlamaRuntime.java')
 const nativeJni = await read('../android/app/src/main/cpp/nova_llama_jni.cpp')
 assert.ok(nativeJni.includes('context_params.n_batch = 128') && nativeJni.includes('context_params.n_ubatch = 64'), 'phone inference uses reduced batch sizes to limit memory pressure and sustained CPU load');
 assert.ok(nativeJni.includes('std::clamp(threads, 2, 4)') && nativeJni.includes('std::clamp(context_params.n_threads, 2, 3)'), 'phone inference caps CPU threads for thermal balance');
-assert.ok(inAppAgent.includes('maxTokens: 512'), 'local agent uses a bounded response token budget for shorter generation work');
 assert.ok(inferencePlugin.includes('public void downloadQwenModel') && inferencePlugin.includes('public void loadModel') && inferencePlugin.includes('public void generate'), 'native inference exposes verified model download, loading and text generation')
 assert.ok(inferencePlugin.includes('Qwen auto-loaded for chat at context') && inferencePlugin.includes('failed SHA-256 verification'), 'chat automatically verifies and loads an installed Qwen model when needed');
 assert.ok(inferencePlugin.includes('could not load into memory') && inferencePlugin.includes('Settings → On-device AI'), 'chat reports actionable model loading and memory diagnostics');
 const inAppAgent = await read('../src/core/inAppAgent.ts')
+assert.ok(inAppAgent.includes('maxTokens: 512'), 'local agent uses a bounded response token budget for shorter generation work');
 assert.ok(inAppAgent.includes("registerPlugin<NativeInferenceBridge>('NovaInference')"), 'Android agent registers the native Qwen inference bridge')
 assert.ok(inAppAgent.includes('callNativeLocalModel(messages, signal, onDelta)'), 'Android agent requests run through native on-device inference')
 assert.ok(inAppAgent.includes('JSON.stringify(TOOLS)') && inAppAgent.includes('parseNativeAgentOutput'), 'native Qwen receives the registered tool catalog and returns parsed tool calls')
@@ -152,7 +153,6 @@ assert.ok(manifest.includes('android:name=".NovaPhoneServerService"'), 'phone-se
 console.log('NOVA opt-in background service lifecycle checks passed.')
 
 
-const modelPanel = await read('../src/components/LocalModelPanel.tsx');
 assert.ok(inferencePlugin.includes('filePresent') && inferencePlugin.includes('expectedSizeBytes') && inferencePlugin.includes('incomplete_or_unexpected_size'), 'Qwen status distinguishes a missing file from an incomplete or unreadable file');
 assert.ok(inferencePlugin.includes('installedModel.isFile()') && inferencePlugin.includes('stale WebView path'), 'Qwen loading recovers the canonical app-storage path when the UI path is stale');
 assert.ok(inferencePlugin.includes('model.length() != 5680522464L'), 'Qwen loading rejects incomplete model files before native allocation');
