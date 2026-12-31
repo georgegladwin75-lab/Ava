@@ -223,7 +223,7 @@ function sseResponse(chunks) {
   return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
 }
 
-function event(text, model = 'qwen3.5:9b') {
+function event(text, model = 'qwen3.5:4b') {
   return `data: ${JSON.stringify({ model, choices: [{ delta: { content: text } }] })}\n\n`
 }
 
@@ -300,13 +300,13 @@ function deps(reply) {
 
   const task = await waitFor(started.json.taskId, 'completed')
   assert.equal(task.result.reply, 'ഹലോ നോവ')
-  assert.equal(task.result.model, 'qwen3.5:9b')
+  assert.equal(task.result.model, 'qwen3.5:4b')
 
   assert.equal(lastRequest.url, 'http://127.0.0.1:11434/v1/chat/completions')
   assert.equal(lastRequest.init.headers.Authorization, undefined)
   const sent = JSON.parse(lastRequest.init.body)
   assert.equal(sent.stream, true)
-  assert.equal(sent.model, 'qwen3.5:9b')
+  assert.equal(sent.model, 'qwen3.5:4b')
   assert.match(sent.messages[0].content, /You are AVA/)
   assert.match(sent.messages[0].content, /മലയാളം/, 'memories are given to the model')
   assert.equal(sent.messages.at(-1).content, 'ഒരു വാക്യത്തിൽ പറയൂ')
@@ -328,9 +328,9 @@ function deps(reply) {
   assert.equal(lastRequest.url, 'http://127.0.0.1:11434/v1/chat/completions')
   assert.equal(lastRequest.init.headers.Authorization, undefined)
   assert.equal(task.result.reply, 'ഹലോ Qwen')
-  assert.equal(task.result.model, 'qwen3.5:9b')
+  assert.equal(task.result.model, 'qwen3.5:4b')
   const sent = JSON.parse(lastRequest.init.body)
-  assert.equal(sent.model, 'qwen3.5:9b')
+  assert.equal(sent.model, 'qwen3.5:4b')
   assert.equal(sent.stream, true)
   assert.equal(sent.tool_choice, 'auto')
   assert.ok(sent.tools.length > 0)
@@ -456,7 +456,7 @@ function deps(reply) {
   )
   const task = await waitFor(started.json.taskId, 'failed')
   assert.match(task.error, /Local Qwen runtime HTTP 429/)
-  assert.deepEqual(models, ['qwen3.5:9b'], 'local inference never retries against a cloud provider')
+  assert.deepEqual(models, ['qwen3.5:4b'], 'local inference never retries against a cloud provider')
 }
 
 // Local runtime failures are reported without exposing a cloud-provider response.
@@ -491,12 +491,12 @@ function deps(reply) {
     },
     deps(async (_url, init) => {
       requestBody = JSON.parse(init.body)
-      return sseResponse([event('A photo', 'qwen3.5:9b'), 'data: [DONE]\\n\\n'])
+      return sseResponse([event('A photo', 'qwen3.5:4b'), 'data: [DONE]\\n\\n'])
     })
   )
   const task = await waitFor(started.json.taskId, 'completed')
-  assert.equal(task.result.model, 'qwen3.5:9b')
-  assert.equal(requestBody.model, 'qwen3.5:9b')
+  assert.equal(task.result.model, 'qwen3.5:4b')
+  assert.equal(requestBody.model, 'qwen3.5:4b')
   assert.equal(requestBody.tools, undefined, 'vision requests omit the general-agent tool schema')
   assert.equal(requestBody.messages.length, 2, 'vision requests send only the latest image question')
   assert.match(requestBody.messages[0].content, /Do not use tools/)
@@ -526,11 +526,11 @@ function deps(reply) {
         const body = JSON.parse(init.body)
         seen.push(body)
         if (seen.length === 1) {
-          assert.equal(body.model, 'qwen3.5:9b')
+          assert.equal(body.model, 'qwen3.5:4b')
           assert.equal(body.tools, undefined)
-          return sseResponse([event('The picture shows a red bicycle.', 'qwen3.5:9b'), 'data: [DONE]\n\n'])
+          return sseResponse([event('The picture shows a red bicycle.', 'qwen3.5:4b'), 'data: [DONE]\n\n'])
         }
-        assert.equal(body.model, 'qwen3.5:9b', 'all phases use the configured local model')
+        assert.equal(body.model, 'qwen3.5:4b', 'all phases use the configured local model')
         assert.ok(Array.isArray(body.tools), 'the text phase must include agent tools')
         assert.ok(!JSON.stringify(body.messages).includes('image_url'), 'image bytes must not be sent to the text model')
         if (!body.messages.some((message) => message.role === 'tool')) {
