@@ -105,7 +105,7 @@ export default function LocalModelPanel() {
   }
 
   const removeVision = async () => {
-    if (!window.confirm('Delete the downloaded 918 MB Qwen vision projector? Qwen must be unloaded first.')) return
+    if (!window.confirm('Delete the downloaded 642 MB Qwen vision projector? Qwen must be unloaded first.')) return
     setBusy(true)
     try { await Inference.deleteQwenVisionProjector(); setMessage('Vision projector deleted.'); await refresh() }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Could not delete the vision projector.') }
@@ -181,7 +181,7 @@ export default function LocalModelPanel() {
       </>}
       {visionProgress && <progress max={visionProgress.totalBytes || 1} value={visionProgress.downloadedBytes} style={{ width: '100%' }} />}
       {native && runtime?.loaded && visionModel?.exists && !runtime?.visionAvailable && <p>Vision projector installed. Unload and reload Qwen to activate image understanding.</p>}
-      {native && model?.exists && !visionModel?.exists && <button type="button" disabled={busy} onClick={() => void downloadVision()}>{busy ? 'Working…' : visionModel?.partialPresent && (visionModel.partialBytes || 0) > 0 ? 'Resume Qwen vision download' : 'Add vision support (~918 MB)'}</button>}
+      {native && model?.exists && !visionModel?.exists && <button type="button" disabled={busy} onClick={() => void downloadVision()}>{busy ? 'Working…' : visionModel?.partialPresent && (visionModel.partialBytes || 0) > 0 ? 'Resume Qwen vision download' : 'Add vision support (~642 MB)'}</button>}
       {native && visionModel?.exists && <button type="button" disabled={busy} onClick={() => void removeVision()}>Delete vision projector</button>}
       {native && runtime?.loaded && runtime?.visionAvailable && visionModel?.exists && <><label>Image understanding</label><input type="file" accept="image/jpeg,image/png" disabled={busy} onChange={event => void askAboutImage(event.target.files?.[0])} />{imageReply && <p className="local-model-reply">{imageReply}</p>}</>}
       {native && model?.exists && <button type="button" disabled={busy} onClick={() => void remove()}>Delete downloaded model</button>}
