@@ -421,7 +421,7 @@ public class NovaInferencePlugin extends Plugin {
                     File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
                     int loadedContext = 0;
                     for (int candidateContext : new int[] { 2048, 1024 }) {
-                        if (NativeLlamaRuntime.loadModel(installedModel.getAbsolutePath(), projector.isFile() ? projector.getAbsolutePath() : null, candidateContext, 4)) {
+                        if (NativeLlamaRuntime.loadModel(installedModel.getAbsolutePath(), projector.isFile() ? projector.getAbsolutePath() : null, candidateContext, 3)) {
                             loadedContext = candidateContext;
                             break;
                         }
