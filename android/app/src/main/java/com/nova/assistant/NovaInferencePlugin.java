@@ -13,6 +13,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
 import android.os.StatFs;
+import android.app.ActivityManager;
+import android.content.Context;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -288,7 +290,15 @@ public class NovaInferencePlugin extends Plugin {
                 File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
                 boolean loaded = NativeLlamaRuntime.loadModel(selectedModel.getAbsolutePath(), projector.isFile() ? projector.getAbsolutePath() : null, contextSize, threads);
                 if (!loaded) {
-                    call.reject("The Qwen file is present and has the expected size, but llama.cpp could not load it. Close other apps and retry. If it still fails, the phone may not have enough available memory for this 9B model.");
+                    ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+                    ActivityManager activityManager = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+                    if (activityManager != null) activityManager.getMemoryInfo(memory);
+                    long availableMb = memory.availMem / (1024L * 1024L);
+                    long totalMb = memory.totalMem / (1024L * 1024L);
+                    String memoryDetails = totalMb > 0
+                        ? " Android currently reports about " + availableMb + " MB available of " + totalMb + " MB total memory" + (memory.lowMemory ? " (low-memory state)." : ".")
+                        : "";
+                    call.reject("The Qwen file is present and has the expected size, but llama.cpp could not load it." + memoryDetails + " This can be caused by memory pressure or an unsupported/incompatible model build. Close other apps and retry; if it keeps failing, share this diagnostic message.");
                     return;
                 }
                 JSObject result = new JSObject();
