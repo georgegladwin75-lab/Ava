@@ -288,7 +288,7 @@ function deps(reply) {
   const sent = JSON.parse(lastRequest.init.body)
   assert.equal(sent.stream, true)
   assert.equal(sent.model, 'qwen3.5:9b')
-  assert.match(sent.messages[0].content, /You are NOVA/)
+  assert.match(sent.messages[0].content, /You are AVA/)
   assert.match(sent.messages[0].content, /മലയാളം/, 'memories are given to the model')
   assert.equal(sent.messages.at(-1).content, 'ഒരു വാക്യത്തിൽ പറയൂ')
 }
