@@ -2582,7 +2582,7 @@ async function callNativeLocalModel(messages: unknown[], signal: AbortSignal, on
   const parsed = parseNativeAgentOutput(generated.text)
   if (!parsed.reply && !parsed.toolCalls.length) throw new Error('Qwen returned an invalid agent response. Please retry with a simpler request.')
   onDelta(parsed.reply)
-  return { ...parsed, model: 'Qwen 3.5 9B · on-device llama.cpp' }
+  return { ...parsed, model: 'Qwen 3.5 4B · on-device llama.cpp' }
 }
 
 async function callLocalModel({
@@ -2625,7 +2625,7 @@ async function callLocalModel({
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
     if (!generated.text?.trim()) throw new Error('The on-device vision model returned an empty response.')
     onDelta(generated.text)
-    return { reply: generated.text.trim(), model: 'Qwen 3.5 9B · on-device llama.cpp vision', toolCalls: [] }
+    return { reply: generated.text.trim(), model: 'Qwen 3.5 4B · on-device llama.cpp vision', toolCalls: [] }
   }
   const model = 'qwen3.5:9b'
   const response = await fetchImpl(LOCAL_MODEL_URL, {
