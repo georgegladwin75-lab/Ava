@@ -2576,7 +2576,7 @@ async function callNativeLocalModel(messages: unknown[], signal: AbortSignal, on
     'CONVERSATION:', JSON.stringify(messages),
   ].join('\n')
   if (prompt.length > 100000) throw new Error('This request is too large for the on-device model context. Shorten the conversation or attachment.')
-  const generated = await NativeInference.generate({ prompt, maxTokens: 900 })
+  const generated = await NativeInference.generate({ prompt, maxTokens: 512 })
   if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
   if (!generated.text?.trim()) throw new Error('The on-device Qwen model returned an empty response.')
   const parsed = parseNativeAgentOutput(generated.text)
