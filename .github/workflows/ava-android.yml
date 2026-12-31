@@ -34,6 +34,8 @@ jobs:
         run: sdkmanager "platform-tools" "ndk;28.2.13676358" "cmake;3.31.6"
       - name: Install project dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install server dependencies used by regression tests
+        run: npm ci --prefix server --no-audit --no-fund
       - name: Run complete AVA regression suite
         run: npm run test:nova
       - name: Run security regression suite
