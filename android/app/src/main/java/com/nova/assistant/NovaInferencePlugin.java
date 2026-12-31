@@ -404,8 +404,37 @@ public class NovaInferencePlugin extends Plugin {
         worker.execute(() -> {
             try {
                 if (NativeLlamaRuntime.loadedPath().isEmpty()) {
-                    call.reject("Load a local GGUF model before generating a response.");
-                    return;
+                    File installedModel = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-9B-Q4_K_M.gguf");
+                    if (!installedModel.isFile() || !installedModel.canRead()) {
+                        call.reject("Qwen is not loaded and no complete local model file was found. Open Settings → On-device AI to check the download.");
+                        return;
+                    }
+                    if (installedModel.length() != 5680522464L) {
+                        call.reject("The local Qwen file is incomplete (" + installedModel.length() + " of 5680522464 bytes). Open Settings → On-device AI and resume or repair the download.");
+                        return;
+                    }
+                    final String expectedSha256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8";
+                    if (!expectedSha256.equals(sha256(installedModel))) {
+                        call.reject("The local Qwen file failed SHA-256 verification. The file was kept; use Settings → On-device AI to repair it.");
+                        return;
+                    }
+                    File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
+                    int loadedContext = 0;
+                    for (int candidateContext : new int[] { 2048, 1024 }) {
+                        if (NativeLlamaRuntime.loadModel(installedModel.getAbsolutePath(), projector.isFile() ? projector.getAbsolutePath() : null, candidateContext, 4)) {
+                            loadedContext = candidateContext;
+                            break;
+                        }
+                    }
+                    if (loadedContext == 0) {
+                        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+                        ActivityManager activityManager = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+                        if (activityManager != null) activityManager.getMemoryInfo(memory);
+                        long availableMb = memory.availMem / (1024L * 1024L);
+                        call.reject("Qwen is downloaded and verified, but could not load into memory. Android reports about " + availableMb + " MB available. Close other apps and retry from Settings → On-device AI.");
+                        return;
+                    }
+                    android.util.Log.i("AVA", "Qwen auto-loaded for chat at context " + loadedContext);
                 }
                 String text = NativeLlamaRuntime.generate(prompt, maxTokens);
                 if (text == null || text.isEmpty()) {
