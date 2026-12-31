@@ -15,6 +15,12 @@ let lastRequest = null
   assert.match(panel, /Resuming Qwen 3\.5 9B from/)
   assert.match(panel, /Resume \/ repair Qwen model/)
   assert.match(panel, /Existing partial data is preserved/)
+  const native = await readFile(new URL('../android/app/src/main/java/com/nova/assistant/NovaInferencePlugin.java', import.meta.url), 'utf8')
+  assert.match(native, /ActivityManager\.MemoryInfo/)
+  assert.match(native, /memory\.availMem/)
+  assert.match(native, /memory\.totalMem/)
+  assert.match(native, /memory\.lowMemory/)
+  assert.match(native, /unsupported\/incompatible model build/)
 }
 
 // Completion must be based on execution evidence, not merely a non-empty model reply.
