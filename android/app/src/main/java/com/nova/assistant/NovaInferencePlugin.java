@@ -222,7 +222,7 @@ public class NovaInferencePlugin extends Plugin {
                 if (storage.getAvailableBytes() < (expectedBytes - offset) + 128L * 1024L * 1024L) {
                     throw new IllegalStateException("Not enough free phone storage to continue the vision download. Remaining data plus 128 MB temporary space is required.");
                 }
-                URL url = new URL("https://huggingface.co/twoody/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-mmproj-F16.gguf");
+                URL url = new URL("https://huggingface.co/twoody/Qwen3.5-4B-GGUF/resolve/main/mmproj-F16.gguf");
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setInstanceFollowRedirects(true); connection.setConnectTimeout(30000); connection.setReadTimeout(300000);
                 connection.setRequestProperty("User-Agent", "NOVA-Android/1.0");
@@ -334,7 +334,7 @@ public class NovaInferencePlugin extends Plugin {
             return;
         }
         if (model.length() != 2783446880L) {
-            call.reject("Qwen model file is incomplete or has an unexpected size (" + model.length() + " of 5680522464 bytes). The file was kept so the download can be resumed or repaired.");
+            call.reject("Qwen model file is incomplete or has an unexpected size (" + model.length() + " of 2783446880 bytes). The file was kept so the download can be resumed or repaired.");
             return;
         }
         // Capture the validated selection before entering the worker lambda.
@@ -418,7 +418,7 @@ public class NovaInferencePlugin extends Plugin {
                         return;
                     }
                     if (installedModel.length() != 2783446880L) {
-                        call.reject("The local Qwen file is incomplete (" + installedModel.length() + " of 5680522464 bytes). Open Settings → On-device AI and resume or repair the download.");
+                        call.reject("The local Qwen file is incomplete (" + installedModel.length() + " of 2783446880 bytes). Open Settings → On-device AI and resume or repair the download.");
                         return;
                     }
                     final String expectedSha256 = "b7508d8b4a652bc020a439aafdd4ce1527d49774865ce3334a43b16dbeaa90ca";
