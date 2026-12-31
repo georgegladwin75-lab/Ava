@@ -68,8 +68,16 @@ public class NovaInferencePlugin extends Plugin {
                     call.resolve(existing);
                     return;
                 }
-                if (target.exists() && !target.delete()) {
-                    throw new IllegalStateException("The previous model file failed verification and could not be removed.");
+                if (target.exists()) {
+                    // Never destroy an existing model file automatically. Keep it for
+                    // diagnosis and download a verified replacement into the .part file.
+                    File preserved = new File(directory, fileName + ".unverified");
+                    if (preserved.exists()) {
+                        throw new IllegalStateException("An unverified model file and its preserved backup already exist. Existing data was kept; inspect storage before retrying.");
+                    }
+                    if (!target.renameTo(preserved)) {
+                        throw new IllegalStateException("The existing model file failed verification and could not be preserved. It was not deleted; free storage or inspect app storage before retrying.");
+                    }
                 }
                 if (!directory.exists() && !directory.mkdirs()) throw new IllegalStateException("Could not create NOVA model storage.");
 
