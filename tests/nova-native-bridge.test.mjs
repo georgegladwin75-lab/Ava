@@ -93,7 +93,8 @@ assert.ok(modelPanel.includes('Resume Qwen vision download') && modelPanel.inclu
 assert.ok(!app.includes('ClaimReviewPanel') && !app.includes('ReviewedKnowledgePanel'), 'unfinished server-backed review panels are not mounted');
 assert.ok(!app.includes('SecurityPanel'), 'server-only security panel is not mounted');
 assert.ok(app.includes('SentinelPanel'), 'local Sentinel diagnostics panel is mounted')
-assert.ok(app.includes('LocalModelPanel'), 'on-device Qwen model manager is mounted in settings');
+assert.ok(app.includes('LocalModelPanel'), 'on-device Qwen model manager is mounted');
+assert.ok(app.indexOf('<LocalModelPanel />') < app.indexOf('{showSettings && ('), 'on-device model manager stays mounted on the dashboard instead of disappearing with the Settings dialog');
 assert.ok(app.includes("registerPlugin<NovaVisionBridge>('NovaInference')") && app.includes('NovaVision.generateImage'), 'Android chat can call the native local vision bridge')
 assert.ok(app.includes('On-device image understanding') && app.includes("canvas.toDataURL('image/jpeg'"), 'image attachments are normalized and their local vision description is passed into the agent')
 assert.ok(!app.includes('/api/drafts/history') && !app.includes('/api/knowledge/reviews'), 'no unfinished server-only history routes are exposed');
