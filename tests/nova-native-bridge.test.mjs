@@ -79,6 +79,8 @@ assert.ok(inferencePlugin.includes('rangeStart != offset') && inferencePlugin.in
 assert.ok(inferencePlugin.includes('new FileOutputStream(temporary, append)'), 'vision resume appends only a validated range segment');
 assert.ok(inferencePlugin.includes('Vision download paused at ') && inferencePlugin.includes('Keep incomplete bytes'), 'interrupted vision downloads preserve partial data for resume');
 assert.ok(inferencePlugin.includes('temporary.isFile() && temporary.length() == expectedBytes'), 'complete partial vision downloads are recovered and verified before finalization');
+assert.ok(inferencePlugin.includes('partialPresent') && inferencePlugin.includes('partialBytes'), 'vision model status exposes saved partial-download bytes');
+assert.ok(modelPanel.includes('Resume Qwen vision download') && modelPanel.includes('visionModel.partialBytes'), 'vision model UI offers resume and shows saved progress');
 
 assert.ok(!app.includes('ClaimReviewPanel') && !app.includes('ReviewedKnowledgePanel'), 'unfinished server-backed review panels are not mounted');
 assert.ok(!app.includes('SecurityPanel'), 'server-only security panel is not mounted');
