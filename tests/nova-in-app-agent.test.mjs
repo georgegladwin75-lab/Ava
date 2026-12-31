@@ -12,7 +12,7 @@ let lastRequest = null
   const { readFile } = await import('node:fs/promises')
   const panel = await readFile(new URL('../src/components/LocalModelPanel.tsx', import.meta.url), 'utf8')
   assert.match(panel, /const savedBytes = model\?\.filePresent/)
-  assert.match(panel, /Resuming Qwen 3\.5 9B from/)
+  assert.match(panel, /Resuming Qwen 3\.5 4B from/)
   assert.match(panel, /Resume \/ repair Qwen model/)
   assert.match(panel, /Existing partial data is preserved/)
   const native = await readFile(new URL('../android/app/src/main/java/com/nova/assistant/NovaInferencePlugin.java', import.meta.url), 'utf8')
