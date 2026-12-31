@@ -162,3 +162,8 @@ assert.ok(modelPanel.includes('refresh(false)') && modelPanel.includes('Saved mo
 assert.ok(inferencePlugin.includes('installedModel.isFile()') && inferencePlugin.includes('stale WebView path'), 'Qwen loading recovers the canonical app-storage path when the UI path is stale');
 assert.ok(inferencePlugin.includes('model.length() != 2783446880L'), 'Qwen loading rejects incomplete model files before native allocation');
 assert.ok(modelPanel.includes('Qwen download is incomplete or unreadable') && modelPanel.includes('modelStatus.status'), 'model manager surfaces the reason a downloaded file is not loadable');
+assert.ok(inferencePlugin.includes('Qwen3.5-4B-Q4_K_M.gguf') && inferencePlugin.includes('https://huggingface.co/twoody/Qwen3.5-4B-GGUF/resolve/main/'), 'AVA downloads the selected Qwen 3.5 4B model from its pinned repository');
+assert.ok(inferencePlugin.includes('2783446880L') && inferencePlugin.includes('b7508d8b4a652bc020a439aafdd4ce1527d49774865ce3334a43b16dbeaa90ca'), 'Qwen 4B download validates its exact size and SHA-256');
+assert.ok(inferencePlugin.includes('Qwen3.5-4B-mmproj-F16.gguf') && inferencePlugin.includes('672423488L') && inferencePlugin.includes('d293cd66fd524937c9bd5f37e802d5cdab553eae3d53979a1c02eb6d9e81b6ea'), 'Qwen 4B vision projector uses a separate filename and pinned integrity checks');
+assert.ok(modelPanel.includes('Qwen 3.5 4B') && modelPanel.includes('2.78 GB') && inAppAgent.includes('Qwen 3.5 4B · on-device llama.cpp'), 'AVA UI and agent identify the 4B runtime');
+
