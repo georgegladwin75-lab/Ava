@@ -67,6 +67,9 @@ assert.ok(inferencePlugin.includes('sha256(temporary)'), 'resumed model is fully
 assert.ok(nativeRuntime.includes('System.loadLibrary("nova_llama_jni")'), 'Java loads the JNI runtime')
 assert.ok(nativeRuntime.includes('VISION_LOADED') && nativeRuntime.includes('visionAvailable()'), 'vision is reported only after the projector initializes successfully')
 assert.ok(nativeJni.includes('llama_model_load_from_file') && nativeJni.includes('llama_chat_apply_template'), 'JNI loads GGUF and applies its embedded chat template')
+assert.ok(nativeJni.includes('const bool reuse_model = g_model && g_model_path == model_path'), 'context fallback reuses already loaded weights for the same model path');
+assert.ok(nativeJni.includes('Preserve g_model so the next smaller-context attempt does not reload'), 'failed context allocation preserves model weights for the next fallback attempt');
+assert.ok(nativeJni.includes('if (g_mtmd) { mtmd_free(g_mtmd); g_mtmd = nullptr; }') && nativeJni.includes('if (g_context) { llama_free(g_context); g_context = nullptr; }'), 'same-model retries release only context and projector state before retrying');
 assert.ok(nativeJni.includes('mtmd_init_from_file') && nativeJni.includes('mtmd_helper_eval_chunks') && nativeJni.includes('nativeGenerateImage'), 'JNI initializes the vision projector and evaluates image input')
 assert.ok(nativeJni.includes('llama_chat_apply_template(chat_template, &user_message'), 'image prompts use the model chat template before multimodal tokenization')
 assert.ok(inferencePlugin.includes('downloadQwenVisionProjector') && inferencePlugin.includes('f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f'), 'vision projector download is size and SHA-256 verified')
