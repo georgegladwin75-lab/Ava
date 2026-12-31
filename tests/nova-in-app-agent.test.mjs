@@ -57,7 +57,7 @@ let lastRequest = null
   assert.match(source, /shouldRetryLocalTool\(call\.name, output, attempt\)/, 'only classified read-only transient failures are retried')
   assert.match(source, /attempt \+= 1/, 'retry attempts are bounded and tracked')
   assert.match(source, /TOOLS\.some\(\(tool\) => tool\.function\.name === call\.name\)/, 'only app-registered tools may execute')
-  assert.match(source, /Tool rejected: .* is not registered by NOVA/, 'unregistered model tool calls fail closed')
+  assert.match(source, /Tool rejected: .* is not registered by AVA/, 'unregistered model tool calls fail closed')
   assert.match(source, /malformed or non-object arguments/, 'malformed tool arguments fail closed instead of becoming empty objects')
 }
 
