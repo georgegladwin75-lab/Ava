@@ -29,7 +29,7 @@ assert.match(sentinelPanel, /nativeStatus/, 'Sentinel reports whether Android di
 assert.match(sentinelPanel, /exported report may be incomplete/, 'Sentinel warns when native diagnostics are unavailable')
 assert.match(sentinelPanel, /nativeDiagnostics: nativeStatus/, 'exported reports disclose native diagnostic coverage')
 assert.ok(app.includes("messages.at(-1)?.role === 'user'"), 'startup detects a persisted user turn without an assistant reply')
-assert.match(app, /NOVA restarted before completing this request/, 'interrupted requests are explained without being automatically replayed')
+assert.match(app, /AVA restarted before completing this request/, 'interrupted requests are explained without being automatically replayed')
 assert.match(app, /Chat recovery: previous assistant request was interrupted by an app restart/, 'interrupted request recovery is recorded in Sentinel')
 assert.ok(app.includes('function persistMessages(messages: Message[]): void'), 'chat history has a dedicated bounded persistence path')
 assert.ok(app.includes('content: message.content.slice(0, 4000)'), 'durable chat entries have a bounded content size')
