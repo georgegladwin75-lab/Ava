@@ -158,4 +158,4 @@ console.log('NOVA opt-in background service lifecycle checks passed.')
 assert.ok(inferencePlugin.includes('filePresent') && inferencePlugin.includes('expectedSizeBytes') && inferencePlugin.includes('incomplete_or_unexpected_size'), 'Qwen status distinguishes a missing file from an incomplete or unreadable file');
 assert.ok(inferencePlugin.includes('installedModel.isFile()') && inferencePlugin.includes('stale WebView path'), 'Qwen loading recovers the canonical app-storage path when the UI path is stale');
 assert.ok(inferencePlugin.includes('model.length() != 5680522464L'), 'Qwen loading rejects incomplete model files before native allocation');
-assert.ok(modelPanel.includes('Qwen file found but not ready') && modelPanel.includes('modelStatus.status'), 'model manager surfaces the reason a downloaded file is not loadable');
+assert.ok(modelPanel.includes('Qwen download is incomplete or unreadable') && modelPanel.includes('modelStatus.status'), 'model manager surfaces the reason a downloaded file is not loadable');
