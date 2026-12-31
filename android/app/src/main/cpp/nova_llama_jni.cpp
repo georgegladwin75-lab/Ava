@@ -76,10 +76,12 @@ Java_com_nova_assistant_NativeLlamaRuntime_nativeLoadModel(
 
     llama_context_params context_params = llama_context_default_params();
     context_params.n_ctx = static_cast<uint32_t>(std::clamp(context_size, 1024, 8192));
-    context_params.n_batch = 256;
-    context_params.n_ubatch = 128;
-    context_params.n_threads = std::clamp(threads, 2, 6);
-    context_params.n_threads_batch = context_params.n_threads;
+    // Phone-first defaults: limit CPU contention and batch memory to reduce
+    // sustained heat. Callers may request 2–4 threads, but never more than 4.
+    context_params.n_batch = 128;
+    context_params.n_ubatch = 64;
+    context_params.n_threads = std::clamp(threads, 2, 4);
+    context_params.n_threads_batch = std::clamp(context_params.n_threads, 2, 3);
     g_context = llama_init_from_model(g_model, context_params);
     if (!g_context) {
         // Preserve g_model so the next smaller-context attempt does not reload
