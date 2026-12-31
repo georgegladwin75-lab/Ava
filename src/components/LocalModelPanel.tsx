@@ -52,7 +52,7 @@ export default function LocalModelPanel() {
         : modelStatus.exists
           ? (runtimeStatus.loaded ? 'Qwen is loaded and ready on this device.' : 'Qwen model file is present. Load it to start local inference.')
           : modelStatus.filePresent
-            ? `Qwen download is incomplete or unreadable: ${modelStatus.status || 'size or read check failed'} (${(modelStatus.sizeBytes / 1073741824).toFixed(2)} / 5.29 GiB). Existing partial data is preserved; use Resume / repair to continue.`
+            ? `Qwen download is incomplete or unreadable: ${modelStatus.status || 'size or read check failed'} (${(modelStatus.sizeBytes / 1073741824).toFixed(2)} / 2.59 GiB). Existing partial data is preserved; use Resume / repair to continue.`
             : 'Qwen model file is not present in AVA storage. Download it to begin.')
     } catch {
       setMessage('Could not read local model status.')
@@ -70,11 +70,11 @@ export default function LocalModelPanel() {
   }, [refresh])
 
   const download = async () => {
-    const savedBytes = model?.filePresent ? Math.max(0, Math.min(model.sizeBytes, 5680522464)) : 0
-    setBusy(true); setProgress({ downloadedBytes: savedBytes, totalBytes: 5680522464 })
+    const savedBytes = model?.filePresent ? Math.max(0, Math.min(model.sizeBytes, 2783446880)) : 0
+    setBusy(true); setProgress({ downloadedBytes: savedBytes, totalBytes: 2783446880 })
     setMessage(savedBytes > 0
-      ? `Resuming Qwen 3.5 9B from ${(savedBytes / 1073741824).toFixed(2)} GiB of saved data… Keep AVA open until it finishes.`
-      : 'Downloading Qwen 3.5 9B… Keep AVA open until it finishes.')
+      ? `Resuming Qwen 3.5 4B from ${(savedBytes / 1073741824).toFixed(2)} GiB of saved data… Keep AVA open until it finishes.`
+      : 'Downloading Qwen 3.5 4B… Keep AVA open until it finishes.')
     try {
       const result = await Inference.downloadQwenModel()
       if (!result.sha256Verified) throw new Error('Model integrity verification did not pass.')
@@ -113,8 +113,8 @@ export default function LocalModelPanel() {
   }
 
   const downloadVision = async () => {
-    const savedBytes = visionModel?.partialPresent ? Math.max(0, Math.min(visionModel.partialBytes || 0, 918166080)) : 0
-    setBusy(true); setVisionProgress({ downloadedBytes: savedBytes, totalBytes: 918166080 })
+    const savedBytes = visionModel?.partialPresent ? Math.max(0, Math.min(visionModel.partialBytes || 0, 672423488)) : 0
+    setBusy(true); setVisionProgress({ downloadedBytes: savedBytes, totalBytes: 672423488 })
     setMessage(savedBytes > 0 ? `Resuming Qwen vision projector from ${(savedBytes / 1073741824).toFixed(2)} GiB of saved data… Keep AVA open until it finishes.` : 'Downloading Qwen vision projector (~918 MB)…')
     try { const result = await Inference.downloadQwenVisionProjector(); if (!result.sha256Verified) throw new Error('Vision projector integrity verification did not pass.'); setMessage('Vision projector downloaded and SHA-256 verified. Reload Qwen to activate image understanding.'); await refresh() }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Vision download failed.') }
@@ -153,7 +153,7 @@ export default function LocalModelPanel() {
   }
 
   const remove = async () => {
-    if (!window.confirm('Delete the downloaded 5.68 GB Qwen model from this device?')) return
+    if (!window.confirm('Delete the downloaded 2.78 GB Qwen model from this device?')) return
     setBusy(true)
     try { await Inference.deleteQwenModel(); setMessage('Local Qwen model deleted.'); await refresh() }
     catch { setMessage('Could not delete the local model.') }
@@ -163,15 +163,15 @@ export default function LocalModelPanel() {
   const percent = progress && progress.totalBytes > 0 ? Math.min(100, Math.floor(progress.downloadedBytes / progress.totalBytes * 100)) : 0
   return (
     <div className="settings-token">
-      <label>On-device AI · Qwen 3.5 9B</label>
-      <p>Runs locally with llama.cpp. Model size: about 5.68 GB. Vision projector: about 918 MB. Phone-balanced mode uses a smaller context and limits CPU threads to reduce sustained heat. Local inference is offline.</p>
+      <label>On-device AI · Qwen 3.5 4B</label>
+      <p>Runs locally with llama.cpp. Model size: about 2.78 GB. Vision projector: about 642 MB. Phone-balanced mode uses a smaller context and limits CPU threads to reduce sustained heat. Local inference is offline.</p>
       <p role="status">{message}</p>
-      {progress && <p>{percent}% · {(progress.downloadedBytes / 1073741824).toFixed(2)} / 5.29 GiB</p>}
+      {progress && <p>{percent}% · {(progress.downloadedBytes / 1073741824).toFixed(2)} / 2.59 GiB</p>}
       {progress && <progress max={progress.totalBytes} value={progress.downloadedBytes} style={{ width: '100%' }} />}
       {!native && <p>Install the AVA Android APK to manage the on-device model.</p>}
-      {native && model?.filePresent && <p>Saved model file detected: {(model.sizeBytes / 1073741824).toFixed(2)} / 5.29 GiB · {model.readable ? 'readable' : 'not readable'} · status: {model.status || 'unknown'}. AVA will not label this file as missing.</p>}
+      {native && model?.filePresent && <p>Saved model file detected: {(model.sizeBytes / 1073741824).toFixed(2)} / 2.59 GiB · {model.readable ? 'readable' : 'not readable'} · status: {model.status || 'unknown'}. AVA will not label this file as missing.</p>}
       {native && !model?.filePresent && model?.partialPresent && <p>Resumable download data: {((model.partialBytes || 0) / 1073741824).toFixed(2)} GiB saved.</p>}
-      {native && !model?.exists && <button type="button" disabled={busy || !runtime?.available} onClick={() => void download()}>{busy ? 'Working…' : model?.filePresent && model.sizeBytes > 0 ? 'Resume / repair Qwen model' : 'Download Qwen model (5.68 GB)'}</button>}
+      {native && !model?.exists && <button type="button" disabled={busy || !runtime?.available} onClick={() => void download()}>{busy ? 'Working…' : model?.filePresent && model.sizeBytes > 0 ? 'Resume / repair Qwen model' : 'Download Qwen model (2.78 GB)'}</button>}
       {native && model?.exists && !runtime?.loaded && <button type="button" disabled={busy || !runtime?.available} onClick={() => void load()}>{busy ? 'Loading…' : 'Load local model'}</button>}
       {native && runtime?.loaded && <>
         <textarea aria-label="Local model test prompt" value={testPrompt} onChange={event => setTestPrompt(event.target.value)} rows={2} />
