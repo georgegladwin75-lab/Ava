@@ -50,10 +50,10 @@ public class NovaInferencePlugin extends Plugin {
     @PluginMethod
     public void downloadQwenModel(PluginCall call) {
         worker.execute(() -> {
-            final String fileName = "Qwen3.5-9B-Q4_K_M.gguf";
-            final long expectedBytes = 5680522464L;
-            final String expectedSha256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8";
-            final String modelUrl = "https://huggingface.co/jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF/resolve/main/" + fileName;
+            final String fileName = "Qwen3.5-4B-Q4_K_M.gguf";
+            final long expectedBytes = 2783446880L;
+            final String expectedSha256 = "b7508d8b4a652bc020a439aafdd4ce1527d49774865ce3334a43b16dbeaa90ca";
+            final String modelUrl = "https://huggingface.co/twoody/Qwen3.5-4B-GGUF/resolve/main/" + fileName;
             File directory = new File(getContext().getFilesDir(), "models");
             File target = new File(directory, fileName);
             File temporary = new File(directory, fileName + ".part");
@@ -179,26 +179,26 @@ public class NovaInferencePlugin extends Plugin {
     @PluginMethod
     public void getQwenVisionModel(PluginCall call) {
         File directory = new File(getContext().getFilesDir(), "models");
-        File projector = new File(directory, "mmproj-F16.gguf");
-        File partial = new File(directory, "mmproj-F16.gguf.part");
+        File projector = new File(directory, "Qwen3.5-4B-mmproj-F16.gguf");
+        File partial = new File(directory, "Qwen3.5-4B-mmproj-F16.gguf.part");
         JSObject result = new JSObject();
-        result.put("exists", projector.isFile() && projector.length() == 918166080L);
+        result.put("exists", projector.isFile() && projector.length() == 672423488L);
         result.put("path", projector.isFile() ? projector.getAbsolutePath() : "");
         result.put("sizeBytes", projector.isFile() ? projector.length() : 0L);
         result.put("partialPresent", partial.isFile());
         result.put("partialBytes", partial.isFile() ? partial.length() : 0L);
-        result.put("expectedSizeBytes", 918166080L);
+        result.put("expectedSizeBytes", 672423488L);
         call.resolve(result);
     }
 
     @PluginMethod
     public void downloadQwenVisionProjector(PluginCall call) {
         worker.execute(() -> {
-            final long expectedBytes = 918166080L;
-            final String expectedSha256 = "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f";
+            final long expectedBytes = 672423488L;
+            final String expectedSha256 = "d293cd66fd524937c9bd5f37e802d5cdab553eae3d53979a1c02eb6d9e81b6ea";
             File directory = new File(getContext().getFilesDir(), "models");
-            File target = new File(directory, "mmproj-F16.gguf");
-            File temporary = new File(directory, "mmproj-F16.gguf.part");
+            File target = new File(directory, "Qwen3.5-4B-mmproj-F16.gguf");
+            File temporary = new File(directory, "Qwen3.5-4B-mmproj-F16.gguf.part");
             HttpURLConnection connection = null;
             try {
                 if (!directory.exists() && !directory.mkdirs()) throw new IllegalStateException("Could not create model storage.");
@@ -222,7 +222,7 @@ public class NovaInferencePlugin extends Plugin {
                 if (storage.getAvailableBytes() < (expectedBytes - offset) + 128L * 1024L * 1024L) {
                     throw new IllegalStateException("Not enough free phone storage to continue the vision download. Remaining data plus 128 MB temporary space is required.");
                 }
-                URL url = new URL("https://huggingface.co/jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF/resolve/main/mmproj-F16.gguf");
+                URL url = new URL("https://huggingface.co/twoody/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-mmproj-F16.gguf");
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setInstanceFollowRedirects(true); connection.setConnectTimeout(30000); connection.setReadTimeout(300000);
                 connection.setRequestProperty("User-Agent", "NOVA-Android/1.0");
@@ -277,7 +277,7 @@ public class NovaInferencePlugin extends Plugin {
     public void deleteQwenVisionProjector(PluginCall call) {
         worker.execute(() -> {
             NativeLlamaRuntime.unloadModel();
-            File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
+            File projector = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-4B-mmproj-F16.gguf");
             if (projector.exists() && !projector.delete()) { call.reject("Could not delete the vision projector."); return; }
             call.resolve();
         });
@@ -285,19 +285,19 @@ public class NovaInferencePlugin extends Plugin {
 
     @PluginMethod
     public void getQwenModel(PluginCall call) {
-        File model = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-9B-Q4_K_M.gguf");
+        File model = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-4B-Q4_K_M.gguf");
         boolean isFile = model.isFile();
         long actualBytes = isFile ? model.length() : 0L;
         boolean readable = isFile && model.canRead();
-        boolean complete = readable && actualBytes == 5680522464L;
+        boolean complete = readable && actualBytes == 2783446880L;
         JSObject result = new JSObject();
         result.put("exists", complete);
         result.put("filePresent", isFile);
         result.put("readable", readable);
         result.put("path", isFile ? model.getAbsolutePath() : "");
         result.put("sizeBytes", actualBytes);
-        result.put("expectedSizeBytes", 5680522464L);
-        result.put("status", !isFile ? "missing" : !readable ? "unreadable" : actualBytes != 5680522464L ? "incomplete_or_unexpected_size" : "ready");
+        result.put("expectedSizeBytes", 2783446880L);
+        result.put("status", !isFile ? "missing" : !readable ? "unreadable" : actualBytes != 2783446880L ? "incomplete_or_unexpected_size" : "ready");
         call.resolve(result);
     }
 
@@ -305,7 +305,7 @@ public class NovaInferencePlugin extends Plugin {
     public void deleteQwenModel(PluginCall call) {
         worker.execute(() -> {
             NativeLlamaRuntime.unloadModel();
-            File model = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-9B-Q4_K_M.gguf");
+            File model = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-4B-Q4_K_M.gguf");
             if (model.exists() && !model.delete()) {
                 call.reject("Could not delete the local Qwen model.");
                 return;
@@ -324,7 +324,7 @@ public class NovaInferencePlugin extends Plugin {
             return;
         }
         File model = new File(path);
-        File installedModel = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-9B-Q4_K_M.gguf");
+        File installedModel = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-4B-Q4_K_M.gguf");
         // A stale WebView path must not make an installed model appear missing.
         if ((!model.isFile() || !model.canRead()) && installedModel.isFile() && installedModel.canRead()) {
             model = installedModel;
@@ -333,7 +333,7 @@ public class NovaInferencePlugin extends Plugin {
             call.reject("Qwen model file is missing or unreadable. Check the model status and download it again if necessary.");
             return;
         }
-        if (model.length() != 5680522464L) {
+        if (model.length() != 2783446880L) {
             call.reject("Qwen model file is incomplete or has an unexpected size (" + model.length() + " of 5680522464 bytes). The file was kept so the download can be resumed or repaired.");
             return;
         }
@@ -342,12 +342,12 @@ public class NovaInferencePlugin extends Plugin {
         final File selectedModel = model;
         worker.execute(() -> {
             try {
-                final String expectedSha256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8";
+                final String expectedSha256 = "b7508d8b4a652bc020a439aafdd4ce1527d49774865ce3334a43b16dbeaa90ca";
                 if (!expectedSha256.equals(sha256(selectedModel))) {
                     call.reject("The Qwen model file has the expected size but failed SHA-256 integrity verification. The file was kept; use Resume / repair to download a verified copy.");
                     return;
                 }
-                File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
+                File projector = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-4B-mmproj-F16.gguf");
                 int requestedContext = Math.max(1024, Math.min(contextSize, 8192));
                 int[] contextAttempts = requestedContext > 2048
                     ? new int[] { requestedContext, 2048, 1024 }
@@ -412,21 +412,21 @@ public class NovaInferencePlugin extends Plugin {
         worker.execute(() -> {
             try {
                 if (NativeLlamaRuntime.loadedPath().isEmpty()) {
-                    File installedModel = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-9B-Q4_K_M.gguf");
+                    File installedModel = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-4B-Q4_K_M.gguf");
                     if (!installedModel.isFile() || !installedModel.canRead()) {
                         call.reject("Qwen is not loaded and no complete local model file was found. Open Settings → On-device AI to check the download.");
                         return;
                     }
-                    if (installedModel.length() != 5680522464L) {
+                    if (installedModel.length() != 2783446880L) {
                         call.reject("The local Qwen file is incomplete (" + installedModel.length() + " of 5680522464 bytes). Open Settings → On-device AI and resume or repair the download.");
                         return;
                     }
-                    final String expectedSha256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8";
+                    final String expectedSha256 = "b7508d8b4a652bc020a439aafdd4ce1527d49774865ce3334a43b16dbeaa90ca";
                     if (!expectedSha256.equals(sha256(installedModel))) {
                         call.reject("The local Qwen file failed SHA-256 verification. The file was kept; use Settings → On-device AI to repair it.");
                         return;
                     }
-                    File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
+                    File projector = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-4B-mmproj-F16.gguf");
                     int loadedContext = 0;
                     for (int candidateContext : new int[] { 2048, 1024 }) {
                         if (NativeLlamaRuntime.loadModel(installedModel.getAbsolutePath(), projector.isFile() ? projector.getAbsolutePath() : null, candidateContext, 3)) {
