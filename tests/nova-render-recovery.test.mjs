@@ -14,7 +14,7 @@ const nativeActivity = await read('../android/app/src/main/java/com/nova/assista
 assert.match(main, /<AppErrorBoundary><App \/><\/AppErrorBoundary>/, 'the root app is protected by a render error boundary')
 assert.match(boundary, /componentDidCatch/, 'render errors are logged')
 assert.match(boundary, /recordSentinelEvent\('app-diagnostic'/, 'React render failures are included in the exportable Sentinel report')
-assert.match(boundary, /Reload NOVA/, 'the user gets a visible recovery action')
+assert.match(boundary, /Reload AVA/, 'the user gets a visible recovery action')
 assert.match(app, /rx-scrim rx-security-gate/, 'the startup lock uses its dedicated gate layout')
 assert.match(app, /Security gate: startup lock-setting check started/, 'startup security checks are traced in Sentinel')
 assert.match(app, /Security gate: startup settings verified/, 'successful startup security checks are traced in Sentinel')
