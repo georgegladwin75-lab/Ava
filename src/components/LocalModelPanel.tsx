@@ -80,7 +80,7 @@ export default function LocalModelPanel() {
       if (!result.sha256Verified) throw new Error('Model integrity verification did not pass.')
       setMessage('Download complete. SHA-256 integrity verified. Loading Qwen into memory…')
       try {
-        await Inference.loadModel({ path: result.path, contextSize: 4096, threads: 4 })
+        await Inference.loadModel({ path: result.path, contextSize: 2048, threads: 3 })
         setMessage('Qwen downloaded, verified, and loaded. Local inference is ready.')
       } catch (loadError) {
         const detail = loadError instanceof Error ? loadError.message : 'Unknown model loading error.'
@@ -164,7 +164,7 @@ export default function LocalModelPanel() {
   return (
     <div className="settings-token">
       <label>On-device AI · Qwen 3.5 9B</label>
-      <p>Runs locally with llama.cpp. Model size: about 5.68 GB. Vision projector: about 918 MB. Text-only Q4_K_M model; downloading uses your internet data, but inference itself is offline.</p>
+      <p>Runs locally with llama.cpp. Model size: about 5.68 GB. Vision projector: about 918 MB. Phone-balanced mode uses a smaller context and limits CPU threads to reduce sustained heat. Local inference is offline.</p>
       <p role="status">{message}</p>
       {progress && <p>{percent}% · {(progress.downloadedBytes / 1073741824).toFixed(2)} / 5.29 GiB</p>}
       {progress && <progress max={progress.totalBytes} value={progress.downloadedBytes} style={{ width: '100%' }} />}
