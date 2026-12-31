@@ -72,7 +72,13 @@ assert.ok(nativeJni.includes('Preserve g_model so the next smaller-context attem
 assert.ok(nativeJni.includes('if (g_mtmd) { mtmd_free(g_mtmd); g_mtmd = nullptr; }') && nativeJni.includes('if (g_context) { llama_free(g_context); g_context = nullptr; }'), 'same-model retries release only context and projector state before retrying');
 assert.ok(nativeJni.includes('mtmd_init_from_file') && nativeJni.includes('mtmd_helper_eval_chunks') && nativeJni.includes('nativeGenerateImage'), 'JNI initializes the vision projector and evaluates image input')
 assert.ok(nativeJni.includes('llama_chat_apply_template(chat_template, &user_message'), 'image prompts use the model chat template before multimodal tokenization')
-assert.ok(inferencePlugin.includes('downloadQwenVisionProjector') && inferencePlugin.includes('f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f'), 'vision projector download is size and SHA-256 verified')
+assert.ok(inferencePlugin.includes('downloadQwenVisionProjector') && inferencePlugin.includes('f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f'), 'vision projector download is size and SHA-256 verified');
+assert.ok(inferencePlugin.includes('connection.setRequestProperty("Range", "bytes=" + offset + "-")'), 'interrupted vision projector downloads resume with HTTP Range');
+assert.ok(inferencePlugin.includes('connection.getHeaderField("Content-Range")'), 'vision resume validates the server Content-Range header');
+assert.ok(inferencePlugin.includes('rangeStart != offset') && inferencePlugin.includes('rangeTotal != expectedBytes'), 'vision resume rejects mismatched byte ranges');
+assert.ok(inferencePlugin.includes('new FileOutputStream(temporary, append)'), 'vision resume appends only a validated range segment');
+assert.ok(inferencePlugin.includes('Vision download paused at ') && inferencePlugin.includes('Keep incomplete bytes'), 'interrupted vision downloads preserve partial data for resume');
+assert.ok(inferencePlugin.includes('temporary.isFile() && temporary.length() == expectedBytes'), 'complete partial vision downloads are recovered and verified before finalization');
 
 assert.ok(!app.includes('ClaimReviewPanel') && !app.includes('ReviewedKnowledgePanel'), 'unfinished server-backed review panels are not mounted');
 assert.ok(!app.includes('SecurityPanel'), 'server-only security panel is not mounted');
