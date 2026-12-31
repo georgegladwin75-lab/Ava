@@ -293,8 +293,18 @@ public class NovaInferencePlugin extends Plugin {
                     return;
                 }
                 File projector = new File(new File(getContext().getFilesDir(), "models"), "mmproj-F16.gguf");
-                boolean loaded = NativeLlamaRuntime.loadModel(selectedModel.getAbsolutePath(), projector.isFile() ? projector.getAbsolutePath() : null, contextSize, threads);
-                if (!loaded) {
+                int requestedContext = Math.max(1024, Math.min(contextSize, 8192));
+                int[] contextAttempts = requestedContext > 2048
+                    ? new int[] { requestedContext, 2048, 1024 }
+                    : requestedContext > 1024 ? new int[] { requestedContext, 1024 } : new int[] { requestedContext };
+                int loadedContext = 0;
+                for (int candidateContext : contextAttempts) {
+                    if (NativeLlamaRuntime.loadModel(selectedModel.getAbsolutePath(), projector.isFile() ? projector.getAbsolutePath() : null, candidateContext, threads)) {
+                        loadedContext = candidateContext;
+                        break;
+                    }
+                }
+                if (loadedContext == 0) {
                     ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
                     ActivityManager activityManager = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
                     if (activityManager != null) activityManager.getMemoryInfo(memory);
@@ -309,7 +319,7 @@ public class NovaInferencePlugin extends Plugin {
                 JSObject result = new JSObject();
                 result.put("loaded", true);
                 result.put("modelPath", selectedModel.getAbsolutePath());
-                result.put("contextSize", Math.max(1024, Math.min(contextSize, 8192)));
+                result.put("contextSize", loadedContext);
                 result.put("runtime", "llama.cpp");
                 result.put("visionAvailable", projector.isFile());
                 call.resolve(result);
