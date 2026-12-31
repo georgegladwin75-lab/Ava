@@ -57,12 +57,12 @@ assert.ok(inAppAgent.includes('callNativeLocalModel(messages, signal, onDelta)')
 assert.ok(inAppAgent.includes('JSON.stringify(TOOLS)') && inAppAgent.includes('parseNativeAgentOutput'), 'native Qwen receives the registered tool catalog and returns parsed tool calls')
 assert.ok(inAppAgent.includes("].join('\\n')"), 'native agent prompt uses real newline separators between instructions and conversation');
 assert.ok(inAppAgent.includes("Capacitor.getPlatform() === 'android'") && inAppAgent.includes('if (!vision) return callNativeLocalModel(messages, signal, onDelta)') && inAppAgent.includes('NativeInference.generateImage'), 'native text-agent routing is Android-only and vision requests use the native vision path')
-assert.ok(inAppAgent.includes('Qwen 3.5 9B · on-device llama.cpp'), 'native agent reports its actual local runtime')
+assert.ok(inAppAgent.includes('Qwen 3.5 4B · on-device llama.cpp'), 'native agent reports its actual local runtime')
 assert.ok(inAppAgent.includes('validateNativeToolArguments') && inAppAgent.includes('schema.required'), 'native tool arguments are checked against each registered tool schema')
 assert.ok(inAppAgent.includes('Object.keys(args).some') && inAppAgent.includes('Number.isFinite(item)'), 'native tool arguments reject unknown fields and non-finite numbers')
 
-assert.ok(inAppAgent.includes('NativeInference.generateImage') && inAppAgent.includes('Qwen 3.5 9B · on-device llama.cpp vision'), 'Android image requests use the native Qwen vision projector instead of a local HTTP server');
-assert.ok(inferencePlugin.includes('actualBytes == 5680522464L') && inferencePlugin.includes('expectedSizeBytes'), 'model status reports the verified Qwen byte size and expected size separately');
+assert.ok(inAppAgent.includes('NativeInference.generateImage') && inAppAgent.includes('Qwen 3.5 4B · on-device llama.cpp vision'), 'Android image requests use the native Qwen vision projector instead of a local HTTP server');
+assert.ok(inferencePlugin.includes('actualBytes == 2783446880L') && inferencePlugin.includes('expectedSizeBytes'), 'model status reports the verified Qwen byte size and expected size separately');
 assert.ok(inferencePlugin.includes('connection.setRequestProperty("Range", "bytes=" + offset + "-")'), 'interrupted Qwen downloads resume using HTTP Range');
 assert.ok(inferencePlugin.includes('connection.getHeaderField("Content-Range")'), 'partial responses validate the server Content-Range header');
 assert.ok(inferencePlugin.includes('rangeStart != offset') && inferencePlugin.includes('rangeTotal != expectedBytes'), 'partial responses must match the exact resume offset and model size');
@@ -80,7 +80,7 @@ assert.ok(nativeJni.includes('Preserve g_model so the next smaller-context attem
 assert.ok(nativeJni.includes('if (g_mtmd) { mtmd_free(g_mtmd); g_mtmd = nullptr; }') && nativeJni.includes('if (g_context) { llama_free(g_context); g_context = nullptr; }'), 'same-model retries release only context and projector state before retrying');
 assert.ok(nativeJni.includes('mtmd_init_from_file') && nativeJni.includes('mtmd_helper_eval_chunks') && nativeJni.includes('nativeGenerateImage'), 'JNI initializes the vision projector and evaluates image input')
 assert.ok(nativeJni.includes('llama_chat_apply_template(chat_template, &user_message'), 'image prompts use the model chat template before multimodal tokenization')
-assert.ok(inferencePlugin.includes('downloadQwenVisionProjector') && inferencePlugin.includes('f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f'), 'vision projector download is size and SHA-256 verified');
+assert.ok(inferencePlugin.includes('downloadQwenVisionProjector') && inferencePlugin.includes('d293cd66fd524937c9bd5f37e802d5cdab553eae3d53979a1c02eb6d9e81b6ea'), 'vision projector download is size and SHA-256 verified');
 assert.ok(inferencePlugin.includes('connection.setRequestProperty("Range", "bytes=" + offset + "-")'), 'interrupted vision projector downloads resume with HTTP Range');
 assert.ok(inferencePlugin.includes('connection.getHeaderField("Content-Range")'), 'vision resume validates the server Content-Range header');
 assert.ok(inferencePlugin.includes('rangeStart != offset') && inferencePlugin.includes('rangeTotal != expectedBytes'), 'vision resume rejects mismatched byte ranges');
@@ -160,5 +160,5 @@ assert.ok(inferencePlugin.includes('fileName + ".unverified"') && inferencePlugi
 assert.ok(modelPanel.includes('refresh(false)') && modelPanel.includes('Saved model file detected:'), 'Qwen download refresh keeps its load diagnostic visible and reports existing file size');
 
 assert.ok(inferencePlugin.includes('installedModel.isFile()') && inferencePlugin.includes('stale WebView path'), 'Qwen loading recovers the canonical app-storage path when the UI path is stale');
-assert.ok(inferencePlugin.includes('model.length() != 5680522464L'), 'Qwen loading rejects incomplete model files before native allocation');
+assert.ok(inferencePlugin.includes('model.length() != 2783446880L'), 'Qwen loading rejects incomplete model files before native allocation');
 assert.ok(modelPanel.includes('Qwen download is incomplete or unreadable') && modelPanel.includes('modelStatus.status'), 'model manager surfaces the reason a downloaded file is not loadable');
