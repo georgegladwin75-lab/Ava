@@ -2,6 +2,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 
 const LEGACY_KEYS = {
   tavily: 'nova-tavily-key',
+  backendToken: 'ava-backend-token',
 } as const
 
 export type DeviceKeyName = keyof typeof LEGACY_KEYS
@@ -14,7 +15,7 @@ type SecureStoragePlugin = {
 }
 
 const SecureStorage = registerPlugin<SecureStoragePlugin>('NovaSecureStorage')
-const EMPTY_KEYS: DeviceKeys = { tavily: '' }
+const EMPTY_KEYS: DeviceKeys = { tavily: '', backendToken: '' }
 let cachedKeys: DeviceKeys | null = null
 let loadPromise: Promise<DeviceKeys> | null = null
 
@@ -33,7 +34,7 @@ export async function getDeviceKeys(): Promise<DeviceKeys> {
 
   loadPromise = (async () => {
     const result = await SecureStorage.getAll()
-    const values: DeviceKeys = { tavily: result.values.tavily || '' }
+    const values: DeviceKeys = { tavily: result.values.tavily || '', backendToken: result.values.backendToken || '' }
     const legacy: Partial<DeviceKeys> = {}
     for (const name of Object.keys(LEGACY_KEYS) as DeviceKeyName[]) {
       const oldValue = localStorage.getItem(LEGACY_KEYS[name]) || ''
@@ -67,6 +68,7 @@ export async function setDeviceKeys(values: DeviceKeys): Promise<void> {
   if (!nativeStorageAvailable()) throw new Error('Encrypted Android storage is available only inside the AVA Android app.')
   const clean: DeviceKeys = {
     tavily: values.tavily.trim(),
+    backendToken: values.backendToken.trim(),
   }
   await SecureStorage.setAll({ values: clean })
   for (const key of Object.values(LEGACY_KEYS)) localStorage.removeItem(key)
