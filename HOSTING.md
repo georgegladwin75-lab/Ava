@@ -63,8 +63,8 @@ after changing its environment. The endpoint requires the normal AVA API access 
 
 **Android connection:** open AVA Settings, enter the server base URL and the server's `NOVA_TOKEN`, then save.
 The access token is stored in Android Keystore-backed encrypted storage. AVA sends it only as the `x-nova-token`
-header to the configured server. Remote connections require HTTPS; plain HTTP is accepted only for private LAN,
-localhost, or `.local` hosts. Voice Studio uses the Fish Audio server proxy and does not fall back to Android or
+header to the configured server. Remote connections require HTTPS because Android blocks plain HTTP network connections. For a PC on your Wi-Fi,
+use a secure HTTPS endpoint such as Cloudflare Tunnel or Tailscale Serve rather than exposing the server over HTTP. Voice Studio uses the Fish Audio server proxy and does not fall back to Android or
 browser offline TTS. Configure the server key above before previewing speech.
 
 ## Android on-device inference (implemented; physical-device validation pending)
