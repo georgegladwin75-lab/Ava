@@ -285,7 +285,9 @@ public class NovaInferencePlugin extends Plugin {
 
     @PluginMethod
     public void getQwenModel(PluginCall call) {
-        File model = new File(new File(getContext().getFilesDir(), "models"), "Qwen3.5-4B-Q4_K_M.gguf");
+        File modelDirectory = new File(getContext().getFilesDir(), "models");
+        File model = new File(modelDirectory, "Qwen3.5-4B-Q4_K_M.gguf");
+        File partial = new File(modelDirectory, "Qwen3.5-4B-Q4_K_M.gguf.part");
         boolean isFile = model.isFile();
         long actualBytes = isFile ? model.length() : 0L;
         boolean readable = isFile && model.canRead();
@@ -297,6 +299,8 @@ public class NovaInferencePlugin extends Plugin {
         result.put("path", isFile ? model.getAbsolutePath() : "");
         result.put("sizeBytes", actualBytes);
         result.put("expectedSizeBytes", 2783446880L);
+        result.put("partialPresent", partial.isFile());
+        result.put("partialBytes", partial.isFile() ? partial.length() : 0L);
         result.put("status", !isFile ? "missing" : !readable ? "unreadable" : actualBytes != 2783446880L ? "incomplete_or_unexpected_size" : "ready");
         call.resolve(result);
     }
