@@ -2,7 +2,7 @@ import { createId } from './core/createId'
 import { recordSentinelEvent } from './core/sentinel'
 import { clearAttachmentDraft, loadAttachmentDraft, saveAttachmentDraft } from './core/attachmentDraftStore'
 import { apiFetch } from './services/api'
-import { getDeviceKeys, setDeviceKeys, clearDeviceKeys } from './core/deviceKeys'
+import { getDeviceKeys, setDeviceKeys, clearDeviceKeys, type DeviceKeys } from './core/deviceKeys'
 import {
   type AgentAction,
   type AgentCard,
@@ -297,7 +297,10 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [showCamera, setShowCamera] = useState(false)
   const [draftStatus, setDraftStatus] = useState<Record<string, string>>({})
-  const [inAppKeys, setInAppKeys] = useState({ tavily: '' })
+  const [inAppKeys, setInAppKeys] = useState<DeviceKeys>({ tavily: '', backendToken: '' })
+  const [serverUrl, setServerUrl] = useState(() => {
+    try { return localStorage.getItem('ava-server-url') || '' } catch { return '' }
+  })
   const [inAppKeysMessage, setInAppKeysMessage] = useState('Loading encrypted phone storage…')
   useEffect(() => {
     let active = true
@@ -1754,7 +1757,7 @@ window.speechSynthesis?.cancel?.()
       {showSettings && (
         <section className="settings-panel" role="dialog" aria-label="AVA Settings">
           <div className="settings-heading">
-            <div><h2>Settings</h2><p>Configure AVA's on-device provider connections.</p></div>
+            <div><h2>Settings</h2><p>Configure AVA's device and server connections.</p></div>
             <button className="panel-close" onClick={() => setShowSettings(false)}>×</button>
           </div>
           <div className="settings-token">
@@ -1782,6 +1785,65 @@ window.speechSynthesis?.cancel?.()
               }}
             >
               {biometricEnabledState ? 'Disable lock' : 'Enable lock'}
+            </button>
+          </div>
+          <div className="settings-token">
+            <label>AVA server connection · Fish Audio</label>
+            <p>Enter your HTTPS server address, or your PC's private Wi-Fi address (for example http://192.168.1.20:3001). Save the server's NOVA_TOKEN here; it is encrypted with Android Keystore. Fish Audio's own API key stays in the server's private .env file.</p>
+            <input
+              type="url"
+              autoComplete="url"
+              placeholder="https://your-ava-server.example"
+              value={serverUrl}
+              onChange={event => setServerUrl(event.target.value)}
+            />
+            <input
+              type="password"
+              autoComplete="off"
+              placeholder="AVA server access token (NOVA_TOKEN)"
+              value={inAppKeys.backendToken}
+              onChange={event => setInAppKeys(current => ({ ...current, backendToken: event.target.value }))}
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const parsed = new URL(serverUrl.trim())
+                  if (parsed.username || parsed.password || parsed.search || parsed.hash || (parsed.pathname !== '/' && parsed.pathname !== '')) {
+                    setInAppKeysMessage('Enter only the base URL of your AVA server.')
+                    return
+                  }
+                  if (!['http:', 'https:'].includes(parsed.protocol) || inAppKeys.backendToken.trim().length < 16) {
+                    setInAppKeysMessage('Enter a valid server URL and an access token of at least 16 characters.')
+                    return
+                  }
+                  localStorage.setItem('ava-server-url', parsed.origin)
+                  await setDeviceKeys(inAppKeys)
+                  setServerUrl(parsed.origin)
+                  setInAppKeysMessage('AVA server address saved and access token encrypted in Android Keystore.')
+                } catch {
+                  setInAppKeysMessage('Could not save the server connection. Check the URL and Android secure storage.')
+                }
+              }}
+            >
+              Save AVA server connection
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  localStorage.removeItem('ava-server-url')
+                  const next = { ...inAppKeys, backendToken: '' }
+                  await setDeviceKeys(next)
+                  setInAppKeys(next)
+                  setServerUrl('')
+                  setInAppKeysMessage('AVA server connection removed from this device.')
+                } catch {
+                  setInAppKeysMessage('Could not remove the saved server token.')
+                }
+              }}
+            >
+              Disconnect AVA server
             </button>
           </div>
           <VoiceStudioPanel />
