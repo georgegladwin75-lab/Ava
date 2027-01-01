@@ -1,6 +1,6 @@
 const FISH_TTS_URL = 'https://api.fish.audio/v1/tts'
 const MAX_TEXT_BYTES = 65536
-const MAX_AUDIO_BYTES = 8 * 1024 * 1024
+const MAX_AUDIO_BYTES = 6 * 1024 * 1024
 
 function reply(status, body, contentType = 'application/json') {
   return { status, body, contentType }
