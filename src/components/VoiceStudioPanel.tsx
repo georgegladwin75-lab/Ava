@@ -15,7 +15,7 @@ export default function VoiceStudioPanel() {
         ? `${result.engine}`
         : 'Connect an AVA server in Settings and configure FISH_API_KEY on that server to enable Fish Audio.')
     } catch (error) {
-      setStatus({ available: false, engine: 'Unavailable', offlineOnly: true })
+      setStatus({ available: false, engine: 'Unavailable', offlineOnly: false })
       setMessage(error instanceof Error ? error.message : 'Could not inspect speech engines.')
     }
   }
