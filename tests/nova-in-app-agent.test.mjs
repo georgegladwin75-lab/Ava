@@ -11,7 +11,8 @@ let lastRequest = null
 {
   const { readFile } = await import('node:fs/promises')
   const panel = await readFile(new URL('../src/components/LocalModelPanel.tsx', import.meta.url), 'utf8')
-  assert.match(panel, /const savedBytes = model\?\.filePresent/)
+  assert.match(panel, /const savedBytes = model\?\.partialPresent/)
+  assert.match(panel, /model\.partialBytes/)
   assert.match(panel, /Resuming Qwen 3\.5 4B from/)
   assert.match(panel, /Resume \/ repair Qwen model/)
   assert.match(panel, /Existing partial data is preserved/)
