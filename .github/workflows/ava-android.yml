@@ -36,6 +36,14 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install server dependencies used by regression tests
         run: npm ci --prefix server --no-audit --no-fund
+      - name: Audit root dependency vulnerabilities
+        run: |
+          npm audit --json > npm-audit-root.json || true
+          node -e "const r=require('./npm-audit-root.json'); console.log(JSON.stringify(r.metadata?.vulnerabilities ?? {}, null, 2))"
+      - name: Audit server dependency vulnerabilities
+        run: |
+          npm audit --prefix server --json > npm-audit-server.json || true
+          node -e "const r=require('./npm-audit-server.json'); console.log(JSON.stringify(r.metadata?.vulnerabilities ?? {}, null, 2))"
       - name: Run complete AVA regression suite
         run: npm run test:nova
       - name: Run security regression suite
@@ -57,6 +65,16 @@ jobs:
           test -s android/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/debug/app-debug.apk
           sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload dependency audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ava-dependency-audit
+          path: |
+            npm-audit-root.json
+            npm-audit-server.json
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: ava-arm64-debug
