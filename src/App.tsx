@@ -1879,7 +1879,7 @@ window.speechSynthesis?.cancel?.()
                 if (!window.confirm('Delete the saved web search key from this device?')) return
                 try {
                   await clearDeviceKeys()
-                  setInAppKeys({ tavily: '' })
+                  setInAppKeys({ tavily: '', backendToken: '' })
                   setInAppKeysMessage('Saved web search key deleted from this device.')
                   logActivity('Credentials deleted', 'All saved provider credentials removed from secure storage.')
                   refreshActivity()
