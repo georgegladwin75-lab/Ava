@@ -1691,7 +1691,6 @@ window.speechSynthesis?.cancel?.()
       </header>
 
       <InterruptedTasksPanel />
-      {!showSettings && !appLocked && <LocalModelPanel />}
 
       {showMenu && (
         <>
@@ -1847,6 +1846,7 @@ window.speechSynthesis?.cancel?.()
             </button>
           </div>
           <VoiceStudioPanel />
+          <LocalModelPanel />
           <div className="settings-token">
             <label>Optional web search key</label>
             <p>AVA runs Qwen directly on this phone with its bundled llama.cpp runtime. Download the model once, then AVA can load it automatically when you start a chat. This optional key is only for online web search.</p>
