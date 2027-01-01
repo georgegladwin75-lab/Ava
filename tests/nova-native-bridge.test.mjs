@@ -52,7 +52,9 @@ assert.ok(inferencePlugin.includes('public void downloadQwenModel') && inference
 assert.ok(inferencePlugin.includes('Qwen auto-loaded for chat at context') && inferencePlugin.includes('failed SHA-256 verification'), 'chat automatically verifies and loads an installed Qwen model when needed');
 assert.ok(inferencePlugin.includes('could not load into memory') && inferencePlugin.includes('Settings → On-device AI'), 'chat reports actionable model loading and memory diagnostics');
 const inAppAgent = await read('../src/core/inAppAgent.ts')
-assert.ok(inAppAgent.includes('maxTokens: 512'), 'local agent uses a bounded response token budget for shorter generation work');
+assert.ok(inAppAgent.includes('const nativeTools = TOOLS.map') && inAppAgent.includes('description: definition.description.slice(0, 88)'), 'native agent compacts tool schemas to fit the phone context window');
+assert.ok(inAppAgent.includes('const recentMessages = messages.slice(-6)') && inAppAgent.includes('[non-text attachment]'), 'native agent bounds conversation history and excludes encoded attachment payloads');
+assert.ok(inAppAgent.includes('maxTokens: 256'), 'local agent uses a bounded response token budget for shorter generation work');
 assert.ok(inAppAgent.includes("registerPlugin<NativeInferenceBridge>('NovaInference')"), 'Android agent registers the native Qwen inference bridge')
 assert.ok(inAppAgent.includes('callNativeLocalModel(messages, signal, onDelta)'), 'Android agent requests run through native on-device inference')
 assert.ok(inAppAgent.includes('JSON.stringify(TOOLS)') && inAppAgent.includes('parseNativeAgentOutput'), 'native Qwen receives the registered tool catalog and returns parsed tool calls')
