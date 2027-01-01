@@ -54,10 +54,10 @@ assert.ok(inferencePlugin.includes('could not load into memory') && inferencePlu
 const inAppAgent = await read('../src/core/inAppAgent.ts')
 assert.ok(inAppAgent.includes('const nativeTools = TOOLS.map') && inAppAgent.includes('description: definition.description.slice(0, 88)'), 'native agent compacts tool schemas to fit the phone context window');
 assert.ok(inAppAgent.includes('const recentMessages = messages.slice(-6)') && inAppAgent.includes('[non-text attachment]'), 'native agent bounds conversation history and excludes encoded attachment payloads');
-assert.ok(inAppAgent.includes('maxTokens: 256'), 'local agent uses a bounded response token budget for shorter generation work');
+assert.ok(inAppAgent.includes('NativeInference.generate({ prompt, maxTokens: 256 })'), 'local agent uses a bounded response token budget for shorter generation work');
 assert.ok(inAppAgent.includes("registerPlugin<NativeInferenceBridge>('NovaInference')"), 'Android agent registers the native Qwen inference bridge')
 assert.ok(inAppAgent.includes('callNativeLocalModel(messages, signal, onDelta)'), 'Android agent requests run through native on-device inference')
-assert.ok(inAppAgent.includes('JSON.stringify(TOOLS)') && inAppAgent.includes('parseNativeAgentOutput'), 'native Qwen receives the registered tool catalog and returns parsed tool calls')
+assert.ok(inAppAgent.includes('JSON.stringify(nativeTools)') && inAppAgent.includes('parseNativeAgentOutput'), 'native Qwen receives the compact registered tool catalog and returns parsed tool calls')
 assert.ok(inAppAgent.includes("].join('\\n')"), 'native agent prompt uses real newline separators between instructions and conversation');
 assert.ok(inAppAgent.includes("Capacitor.getPlatform() === 'android'") && inAppAgent.includes('if (!vision) return callNativeLocalModel(messages, signal, onDelta)') && inAppAgent.includes('NativeInference.generateImage'), 'native text-agent routing is Android-only and vision requests use the native vision path')
 assert.ok(inAppAgent.includes('Qwen 3.5 4B · on-device llama.cpp'), 'native agent reports its actual local runtime')
