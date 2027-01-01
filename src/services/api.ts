@@ -3,16 +3,6 @@ import { getDeviceKeys } from '../core/deviceKeys'
 
 const DEFAULT_TIMEOUT_MS = 60000
 
-function isPrivateHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\\[|\\]$/g, '')
-  if (host === 'localhost' || host === '::1' || host.endsWith('.local')) return true
-  const parts = host.split('.').map(Number)
-  if (parts.length !== 4 || parts.some(value => !Number.isInteger(value) || value < 0 || value > 255)) return false
-  return parts[0] === 10 || parts[0] === 127 ||
-    (parts[0] === 192 && parts[1] === 168) ||
-    (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31)
-}
-
 function jsonError(status: number, error: string, code: string): Response {
   return new Response(JSON.stringify({ error, code }), {
     status,
@@ -34,8 +24,8 @@ export async function apiFetch(path: string, options: RequestInit = {}, timeoutM
       if (target.username || target.password || target.search || target.hash || target.pathname !== '/' && target.pathname !== '') {
         return jsonError(400, 'Enter only the base URL of your AVA server.', 'INVALID_AVA_SERVER_URL')
       }
-      if (target.protocol !== 'https:' && !(target.protocol === 'http:' && isPrivateHost(target.hostname))) {
-        return jsonError(400, 'Use HTTPS for remote servers. HTTP is allowed only for a private local network server.', 'INSECURE_AVA_SERVER_URL')
+      if (target.protocol !== 'https:') {
+        return jsonError(400, 'Use an HTTPS address for your AVA server. Android blocks plain HTTP network connections.', 'INSECURE_AVA_SERVER_URL')
       }
     } catch {
       return jsonError(400, 'The AVA server URL is invalid.', 'INVALID_AVA_SERVER_URL')
