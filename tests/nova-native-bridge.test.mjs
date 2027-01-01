@@ -35,7 +35,8 @@ console.log('NOVA phone-only Android bridge retirement tests passed.')
 const apiSource = await read('../src/services/api.ts');
 const localApiSource = await read('../src/core/localApi.ts');
 assert.ok(!apiSource.includes('VITE_API_BASE_URL') && !apiSource.includes('nova-api-base-url'), 'phone-only API has no remote server configuration');
-assert.ok(!apiSource.includes('nova-token'), 'phone-only API has no stale server token');
+assert.ok(apiSource.includes("endpoint.split('?')[0] === '/api/tts'") && apiSource.includes("headers.set('x-nova-token', token)"), 'the paired server token is used only for the explicit Fish Audio TTS route');
+assert.ok(apiSource.indexOf("headers.set('x-nova-token', token)") > apiSource.indexOf("endpoint.split('?')[0] === '/api/tts'"), 'server token assignment stays inside the TTS-only route');
 assert.ok(localApiSource.includes('FEATURE_NOT_AVAILABLE_IN_PHONE_BUILD'), 'unsupported routes return a stable 501 contract');
 assert.ok(!localApiSource.includes('falls through to the configured NOVA server'), 'local API docs match phone-only behavior');
 assert.ok(!app.includes('/api/google/') && !app.includes('/api/memory/extract'), 'UI has no unfinished server-only integrations');
