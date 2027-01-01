@@ -1789,7 +1789,7 @@ window.speechSynthesis?.cancel?.()
           </div>
           <div className="settings-token">
             <label>AVA server connection · Fish Audio</label>
-            <p>Enter your HTTPS server address, or your PC's private Wi-Fi address (for example http://192.168.1.20:3001). Save the server's NOVA_TOKEN here; it is encrypted with Android Keystore. Fish Audio's own API key stays in the server's private .env file.</p>
+            <p>Enter your AVA server's HTTPS address (for example, a Cloudflare Tunnel or Tailscale Serve URL). Android blocks plain HTTP network connections. Save the server's NOVA_TOKEN here; it is encrypted with Android Keystore. Fish Audio's own API key stays in the server's private .env file.</p>
             <input
               type="url"
               autoComplete="url"
