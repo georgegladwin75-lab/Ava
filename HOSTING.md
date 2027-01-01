@@ -45,6 +45,27 @@ The model must support OpenAI-compatible chat completions and tool calling for f
 
 If NOVA is hosted in a cloud container and Ollama runs on your home PC, the home PC must remain powered on and reachable over the private network. The phone does not need to run the model itself.
 
+## Fish Audio speech output (server-side key)
+
+The authenticated `POST /api/tts` endpoint proxies speech generation through Fish Audio. The Fish Audio key stays on
+the server and is never returned to the app. Add the following to the server's private `.env` file:
+
+```env
+FISH_API_KEY=your_fish_audio_api_key
+FISH_AUDIO_MODEL=s3-pro-free
+# Optional: a Fish Audio voice/model ID from your account
+FISH_AUDIO_VOICE_ID=
+```
+
+The default `s3-pro-free` model is free under Fish Audio's fair-use limits and may be rate-limited. Do not put
+`FISH_API_KEY` in a Vite variable, Android resource, APK, source file, or client-side storage. Restart the server
+after changing its environment. The endpoint requires the normal AVA API access token and returns MP3 audio.
+
+**Integration status:** the server proxy and automated regression tests are implemented. The current phone-only
+`src/services/api.ts` intentionally does not make remote requests, so this endpoint is not yet wired into Android
+speech playback. The next integration stage must add an explicit authenticated server connection in the app; until
+then, the app must not claim that Fish Audio is active or silently fall back to local TTS.
+
 ## Android on-device inference (implemented; physical-device validation pending)
 
 The Android app now includes a native llama.cpp runtime through JNI and a Capacitor plugin. It downloads the recommended Qwen2.5 1.5B Q4_K_M GGUF into app-private storage, verifies the pinned Hugging Face revision's published SHA-256 before installation, and routes chat explicitly between This Phone and NOVA Server. Local chat is text-only, bounded, and thermal-aware; it does not silently fall back to a remote provider. The APK does not bundle the 1.12 GB model weights, so the model is downloaded after installation.
