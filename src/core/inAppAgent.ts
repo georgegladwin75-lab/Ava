@@ -2567,16 +2567,48 @@ function parseNativeAgentOutput(raw: string): { reply: string; toolCalls: ToolCa
 
 async function callNativeLocalModel(messages: unknown[], signal: AbortSignal, onDelta: (text: string) => void): Promise<{ reply: string; model: string; toolCalls: ToolCall[] }> {
   if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
+  // The full cloud schemas exceed the 2K-token default phone context.
+  // Keep tool names, short intent hints and argument types for local selection.
+  const nativeTools = TOOLS.map((tool) => {
+    const definition = tool.function
+    const parameters = definition.parameters as {
+      required?: string[]
+      properties?: Record<string, { type?: string }>
+    }
+    return {
+      name: definition.name,
+      description: definition.description.slice(0, 88),
+      required: parameters.required ?? [],
+      properties: Object.fromEntries(
+        Object.entries(parameters.properties ?? {}).map(([key, schema]) => [key, schema.type ?? 'any'])
+      ),
+    }
+  })
+  const recentMessages = messages.slice(-6).map((item) => {
+    if (!item || typeof item !== 'object') return item
+    const message = item as { role?: unknown; content?: unknown }
+    const content = typeof message.content === 'string'
+      ? message.content.slice(0, 1800)
+      : Array.isArray(message.content)
+        ? message.content.map((part) => {
+            if (!part || typeof part !== 'object') return ''
+            const value = part as { type?: unknown; text?: unknown }
+            return value.type === 'text' && typeof value.text === 'string' ? value.text.slice(0, 1800) : '[non-text attachment]'
+          }).join(' ').slice(0, 2400)
+        : String(message.content ?? '').slice(0, 1800)
+    return { role: String(message.role ?? 'user'), content }
+  })
   const prompt = [
-    'You are AVA running on-device. Choose exactly one output format.',
-    'For a normal answer output only JSON: {"type":"message","reply":"..."}',
-    'When tools are needed output only JSON: {"type":"tool_calls","reply":"","toolCalls":[{"name":"registered_tool_name","arguments":{"key":"value"}}]}',
-    'Never invent tool names. Use only the supplied tool definitions. Do not include markdown fences or text outside JSON.',
-    'TOOLS:', JSON.stringify(TOOLS),
-    'CONVERSATION:', JSON.stringify(messages),
-  ].join('\n')
+    'You are AVA running on this Android phone. Answer the latest user request.',
+    'Return exactly one JSON object and no markdown.',
+    'Normal answer: {"type":"message","reply":"your answer"}',
+    'Tool answer: {"type":"tool_calls","reply":"","toolCalls":[{"name":"tool_name","arguments":{"key":"value"}}]}',
+    'Use only listed tool names and argument keys. Do not invent tools.',
+    'TOOLS:', JSON.stringify(nativeTools),
+    'CONVERSATION:', JSON.stringify(recentMessages),
+  ].join('\\n')
   if (prompt.length > 100000) throw new Error('This request is too large for the on-device model context. Shorten the conversation or attachment.')
-  const generated = await NativeInference.generate({ prompt, maxTokens: 512 })
+  const generated = await NativeInference.generate({ prompt, maxTokens: 256 })
   if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
   if (!generated.text?.trim()) throw new Error('The on-device Qwen model returned an empty response.')
   const parsed = parseNativeAgentOutput(generated.text)
