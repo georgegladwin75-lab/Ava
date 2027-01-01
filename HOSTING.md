@@ -61,10 +61,11 @@ The default `s3-pro-free` model is free under Fish Audio's fair-use limits and m
 `FISH_API_KEY` in a Vite variable, Android resource, APK, source file, or client-side storage. Restart the server
 after changing its environment. The endpoint requires the normal AVA API access token and returns MP3 audio.
 
-**Integration status:** the server proxy and automated regression tests are implemented. The current phone-only
-`src/services/api.ts` intentionally does not make remote requests, so this endpoint is not yet wired into Android
-speech playback. The next integration stage must add an explicit authenticated server connection in the app; until
-then, the app must not claim that Fish Audio is active or silently fall back to local TTS.
+**Android connection:** open AVA Settings, enter the server base URL and the server's `NOVA_TOKEN`, then save.
+The access token is stored in Android Keystore-backed encrypted storage. AVA sends it only as the `x-nova-token`
+header to the configured server. Remote connections require HTTPS; plain HTTP is accepted only for private LAN,
+localhost, or `.local` hosts. Voice Studio uses the Fish Audio server proxy and does not fall back to Android or
+browser offline TTS. Configure the server key above before previewing speech.
 
 ## Android on-device inference (implemented; physical-device validation pending)
 
