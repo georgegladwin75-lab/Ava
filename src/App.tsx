@@ -1687,7 +1687,7 @@ window.speechSynthesis?.cancel?.()
             <span /><span /><span />
           </button>
         </div>
-        <p className="rx-mode-note">In-app assistant · online AI and tools · internet required</p>
+        <p className="rx-mode-note">Personal assistant · on-device AI · connected tools</p>
       </header>
 
       <InterruptedTasksPanel />
@@ -2015,7 +2015,7 @@ window.speechSynthesis?.cancel?.()
       >
         <div className="rx-sb-row rx-readout">
           <span>SYS {backendStatus === 'online' ? 'ONLINE' : backendStatus === 'offline' ? 'OFFLINE' : 'LINKING'}</span>
-          <span>CLOUD</span>
+          <span>LOCAL AI</span>
           <span>WAKE {wakeWordActive ? 'READY' : 'OFF'}</span>
           {lastModel && <span className="rx-model">{lastModel}</span>}
         </div>
