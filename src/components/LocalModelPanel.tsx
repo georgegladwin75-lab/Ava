@@ -88,11 +88,13 @@ export default function LocalModelPanel() {
         setMessage('Qwen downloaded, verified, and loaded. Local inference is ready.')
       } catch (loadError) {
         const detail = loadError instanceof Error ? loadError.message : 'Unknown model loading error.'
+        if (/SHA-256/i.test(detail)) setRepairNeeded(true)
         setMessage('Qwen downloaded and verified, but could not load: ' + detail + ' The model file is kept on this device; you can retry Load local model.')
       }
       await refresh(false)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Model download failed.')
+      await refresh(false)
     } finally { setBusy(false); setProgress(null) }
   }
 
