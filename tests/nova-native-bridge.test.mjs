@@ -97,7 +97,7 @@ assert.ok(!app.includes('ClaimReviewPanel') && !app.includes('ReviewedKnowledgeP
 assert.ok(!app.includes('SecurityPanel'), 'server-only security panel is not mounted');
 assert.ok(app.includes('SentinelPanel'), 'local Sentinel diagnostics panel is mounted')
 assert.ok(app.includes('LocalModelPanel'), 'on-device Qwen model manager is mounted');
-assert.ok(app.indexOf('<LocalModelPanel />') < app.indexOf('{showSettings && ('), 'on-device model manager stays mounted on the dashboard instead of disappearing with the Settings dialog');
+assert.ok(app.indexOf('<LocalModelPanel />') > app.indexOf('<VoiceStudioPanel />') && app.indexOf('<LocalModelPanel />') < app.indexOf('</section>', app.indexOf('{showSettings && (')), 'on-device model manager is grouped inside Settings instead of crowding the home dashboard');
 assert.ok(app.includes("registerPlugin<NovaVisionBridge>('NovaInference')") && app.includes('NovaVision.generateImage'), 'Android chat can call the native local vision bridge')
 assert.ok(app.includes('On-device image understanding') && app.includes("canvas.toDataURL('image/jpeg'"), 'image attachments are normalized and their local vision description is passed into the agent')
 assert.ok(!app.includes('/api/drafts/history') && !app.includes('/api/knowledge/reviews'), 'no unfinished server-only history routes are exposed');
