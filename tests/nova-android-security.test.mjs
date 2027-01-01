@@ -36,7 +36,7 @@ assert.ok(gradle.includes('Release signing is required'));
 for (const retired of ['nova-server-url', 'Self-hosted · Local model', 'Phone model library', 'nova-chat-mode']) {
   assert.ok(!app.includes(retired), 'App.tsx no longer contains ' + retired)
 }
-assert.ok(api.includes('Phone-only API facade'));
+assert.ok(api.includes('phone remains local-first') && api.includes("endpoint.split('?')[0] === '/api/tts'"), 'phone-only API stays local-first with an explicit Fish Audio TTS server exception');
 assert.ok(api.includes('handleLocalRequest'));
 assert.ok(!api.includes('VITE_API_BASE_URL'));
 assert.ok(!api.includes('nova-api-base-url'));
