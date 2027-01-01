@@ -85,7 +85,7 @@ export async function speakWithVoiceStudio(
     activeAudio.src = ''
   }
   if (activeUrl) URL.revokeObjectURL(activeUrl)
-  const blob = new Blob([audio], { type: 'audio/mpeg' })
+  const blob = new Blob([audio.slice().buffer as ArrayBuffer], { type: 'audio/mpeg' })
   activeUrl = URL.createObjectURL(blob)
   activeAudio = new Audio(activeUrl)
   await new Promise<void>((resolve, reject) => {
