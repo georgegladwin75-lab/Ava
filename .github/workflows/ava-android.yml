@@ -67,7 +67,7 @@ jobs:
           sha256sum android/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload dependency audit reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ava-dependency-audit
           path: |
@@ -75,7 +75,7 @@ jobs:
             npm-audit-server.json
           if-no-files-found: warn
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ava-arm64-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
