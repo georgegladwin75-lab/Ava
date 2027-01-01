@@ -3,6 +3,7 @@ import express from 'express'
 import cors from 'cors'
 import dotenv from 'dotenv'
 import { recordSentinelError } from './server/sentinel.js'
+import { createFishAudioTTSHandler } from './server/fish-audio-tts.js'
 import { getSentinelHistory, getSentinelSummary, getSentinelErrorById } from './server/sentinel.js'
 import {
   createRepairProposal,
@@ -326,6 +327,10 @@ app.get('/files/:id/:name', async (req, res) => {
     res.status(404).end()
   }
 })
+
+
+// Fish Audio TTS. The provider key remains on the server and never reaches the app.
+app.post('/api/tts', createFishAudioTTSHandler())
 
 app.use('/files', (req, res) => res.status(404).end())
 
