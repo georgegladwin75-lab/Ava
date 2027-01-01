@@ -34,6 +34,7 @@ export default function LocalModelPanel() {
   const [message, setMessage] = useState('Checking on-device inference…')
   const [testPrompt, setTestPrompt] = useState('Say hello in one short sentence.')
   const [testReply, setTestReply] = useState('')
+  const [repairNeeded, setRepairNeeded] = useState(false)
 
   const refresh = useCallback(async (updateMessage = true) => {
     if (Capacitor.getPlatform() !== 'android') {
@@ -70,14 +71,17 @@ export default function LocalModelPanel() {
   }, [refresh])
 
   const download = async () => {
-    const savedBytes = model?.filePresent ? Math.max(0, Math.min(model.sizeBytes, 2783446880)) : 0
+    const savedBytes = model?.partialPresent ? Math.max(0, Math.min(model.partialBytes || 0, 2783446880)) : 0
     setBusy(true); setProgress({ downloadedBytes: savedBytes, totalBytes: 2783446880 })
     setMessage(savedBytes > 0
       ? `Resuming Qwen 3.5 4B from ${(savedBytes / 1073741824).toFixed(2)} GiB of saved data… Keep AVA open until it finishes.`
-      : 'Downloading Qwen 3.5 4B… Keep AVA open until it finishes.')
+      : model?.filePresent || repairNeeded
+        ? 'Repairing the installed Qwen file using a fresh verified download… Keep AVA open until it finishes.'
+        : 'Downloading Qwen 3.5 4B… Keep AVA open until it finishes.')
     try {
       const result = await Inference.downloadQwenModel()
       if (!result.sha256Verified) throw new Error('Model integrity verification did not pass.')
+      setRepairNeeded(false)
       setMessage('Download complete. SHA-256 integrity verified. Loading Qwen into memory…')
       try {
         await Inference.loadModel({ path: result.path, contextSize: 2048, threads: 3 })
@@ -96,11 +100,13 @@ export default function LocalModelPanel() {
     if (!model?.path) return
     setBusy(true); setMessage('Loading Qwen into memory. This may take a while.')
     try {
-      await Inference.loadModel({ path: model.path, contextSize: 4096, threads: 4 })
+      await Inference.loadModel({ path: model.path, contextSize: 2048, threads: 3 })
       setMessage('Qwen is loaded in local memory. Native text generation is available for runtime testing.')
       await refresh()
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Model loading failed.')
+      const detail = error instanceof Error ? error.message : 'Model loading failed.'
+      if (/SHA-256/i.test(detail)) setRepairNeeded(true)
+      setMessage(detail)
     } finally { setBusy(false) }
   }
 
@@ -171,8 +177,9 @@ export default function LocalModelPanel() {
       {!native && <p>Install the AVA Android APK to manage the on-device model.</p>}
       {native && model?.filePresent && <p>Saved model file detected: {(model.sizeBytes / 1073741824).toFixed(2)} / 2.59 GiB · {model.readable ? 'readable' : 'not readable'} · status: {model.status || 'unknown'}. AVA will not label this file as missing.</p>}
       {native && !model?.filePresent && model?.partialPresent && <p>Resumable download data: {((model.partialBytes || 0) / 1073741824).toFixed(2)} GiB saved.</p>}
-      {native && !model?.exists && <button type="button" disabled={busy || !runtime?.available} onClick={() => void download()}>{busy ? 'Working…' : model?.filePresent && model.sizeBytes > 0 ? 'Resume / repair Qwen model' : 'Download Qwen model (2.78 GB)'}</button>}
-      {native && model?.exists && !runtime?.loaded && <button type="button" disabled={busy || !runtime?.available} onClick={() => void load()}>{busy ? 'Loading…' : 'Load local model'}</button>}
+      {native && !model?.exists && <button type="button" disabled={busy || !runtime?.available} onClick={() => void download()}>{busy ? 'Working…' : model?.partialPresent && (model.partialBytes || 0) > 0 ? 'Resume Qwen model download' : model?.filePresent ? 'Repair Qwen model' : 'Download Qwen model (2.78 GB)'}</button>}
+      {native && model?.exists && repairNeeded && !runtime?.loaded && <button type="button" disabled={busy || !runtime?.available} onClick={() => void download()}>{busy ? 'Repairing…' : 'Repair Qwen model (fresh verified download)'}</button>}
+      {native && model?.exists && !runtime?.loaded && !repairNeeded && <button type="button" disabled={busy || !runtime?.available} onClick={() => void load()}>{busy ? 'Loading…' : 'Load local model'}</button>}
       {native && runtime?.loaded && <>
         <textarea aria-label="Local model test prompt" value={testPrompt} onChange={event => setTestPrompt(event.target.value)} rows={2} />
         <button type="button" disabled={busy || !testPrompt.trim()} onClick={() => void runTest()}>Test local AI</button>
